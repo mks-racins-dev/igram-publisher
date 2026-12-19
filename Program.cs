@@ -8,8 +8,10 @@
 //   dotnet run -- all --delay-min 60   publish all remaining, waiting N minutes between posts
 //   dotnet run -- quota                show the API publishing quota for the last 24 h
 //
-// .env in the IGRAM folder:
+// .env next to this project (or in the IGRAM folder):
 //   IG_TOKEN=...            required (Instagram user access token)
+//   IGRAM_ROOT=...          optional, path to the IGRAM folder, e.g. C:\Users\mks\Desktop\DEV\IGRAM
+//                           (otherwise searched in parent folders and as a sibling IGRAM folder)
 //   IG_USER_ID=...          optional, looked up via /me when missing
 //   COVER_BASE_URL=...      optional, public URL prefix of the covers, e.g.
 //                           https://raw.githubusercontent.com/<user>/<repo>/main/covers
@@ -39,8 +41,20 @@ internal static class Program
 
         try
         {
-            var root = FindRoot();
-            var env = LoadEnv(Path.Combine(root, ".env"));
+            var envPath = FindEnvFile();
+            var env = LoadEnv(envPath);
+            var root = FindRoot(env);
+            if (envPath is null)
+            {
+                var rootEnv = Path.Combine(root, ".env");
+                if (File.Exists(rootEnv))
+                {
+                    env = LoadEnv(rootEnv);
+                    envPath = rootEnv;
+                }
+            }
+            Console.WriteLine($".env: {envPath ?? "не найден"}");
+            Console.WriteLine($"IGRAM: {root}");
             var command = args.Length > 0 && !args[0].StartsWith("--") ? args[0].ToLowerInvariant() : "next";
             var dryRun = args.Contains("--dry-run");
 
@@ -259,18 +273,38 @@ internal static class Program
 
     // ---------- Local files ----------
 
-    private static string FindRoot()
+    private static IEnumerable<DirectoryInfo> SearchDirs()
     {
         foreach (var start in new[] { Directory.GetCurrentDirectory(), AppContext.BaseDirectory })
-        {
             for (var dir = new DirectoryInfo(start); dir is not null; dir = dir.Parent)
-            {
-                if (Directory.Exists(Path.Combine(dir.FullName, "episodes", "out")) &&
-                    File.Exists(Path.Combine(dir.FullName, "branding", "captions.md")))
-                    return dir.FullName;
-            }
+                yield return dir;
+    }
+
+    // .env next to the project (current folder or any parent, also from bin\Debug\net8.0).
+    private static string? FindEnvFile() =>
+        SearchDirs().Select(d => Path.Combine(d.FullName, ".env")).FirstOrDefault(File.Exists);
+
+    private static bool IsIgramRoot(string dir) =>
+        Directory.Exists(Path.Combine(dir, "episodes", "out")) &&
+        File.Exists(Path.Combine(dir, "branding", "captions.md"));
+
+    private static string FindRoot(Dictionary<string, string> env)
+    {
+        if (env.TryGetValue("IGRAM_ROOT", out var configured) && configured.Length > 0)
+        {
+            if (IsIgramRoot(configured)) return Path.GetFullPath(configured);
+            throw new DirectoryNotFoundException($"IGRAM_ROOT={configured}: там нет episodes\\out или branding\\captions.md.");
         }
-        throw new DirectoryNotFoundException("Не нашёл папку IGRAM (episodes\\out и branding\\captions.md). Запусти из IGRAM или IGRAM\\publisher.");
+
+        foreach (var dir in SearchDirs())
+        {
+            if (IsIgramRoot(dir.FullName)) return dir.FullName;
+            var sibling = Path.Combine(dir.FullName, "IGRAM");
+            if (IsIgramRoot(sibling)) return sibling;
+        }
+
+        throw new DirectoryNotFoundException(
+            "Не нашёл папку IGRAM. Добавь в .env строку IGRAM_ROOT=C:\\Users\\mks\\Desktop\\DEV\\IGRAM");
     }
 
     private static List<Episode> LoadEpisodes(string root)
@@ -320,10 +354,10 @@ internal static class Program
         Console.WriteLine($"Всего: {episodes.Count}, опубликовано: {episodes.Count(e => state.ContainsKey(e.Number))}");
     }
 
-    private static Dictionary<string, string> LoadEnv(string path)
+    private static Dictionary<string, string> LoadEnv(string? path)
     {
         var env = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        if (File.Exists(path))
+        if (path is not null && File.Exists(path))
         {
             foreach (var raw in File.ReadAllLines(path))
             {
@@ -336,7 +370,7 @@ internal static class Program
                 env[key] = value;
             }
         }
-        foreach (var key in new[] { "IG_TOKEN", "IG_USER_ID", "COVER_BASE_URL", "THUMB_OFFSET_MS" })
+        foreach (var key in new[] { "IG_TOKEN", "IG_USER_ID", "COVER_BASE_URL", "THUMB_OFFSET_MS", "IGRAM_ROOT" })
         {
             var v = Environment.GetEnvironmentVariable(key);
             if (!string.IsNullOrEmpty(v)) env[key] = v;

@@ -2,15 +2,16 @@
 
 Console app (.NET 8, no NuGet packages) that publishes the anyone_cancode SQL lesson Reels to Instagram via the Instagram API (Instagram Login, resumable upload).
 
-It expects to live inside the `IGRAM` folder (as `IGRAM\publisher`) and reads:
+Put `.env` in the project folder. Point it at the `IGRAM` folder with `IGRAM_ROOT` (or keep the project inside `IGRAM`, or next to it). It reads:
 
 - videos: `IGRAM\episodes\out\NNN_*.mp4`
 - captions: `IGRAM\branding\captions.md` (`## #NNN` sections + shared hashtags at the top)
-- settings: `IGRAM\.env`
+- settings: `.env` in the project folder (falls back to `IGRAM\.env`)
 
 ## .env
 
 ```
+IGRAM_ROOT=C:\Users\mks\Desktop\DEV\IGRAM
 IG_TOKEN=...          # required, Instagram user access token (instagram_business_content_publish)
 IG_USER_ID=...        # optional, looked up via /me if empty
 COVER_BASE_URL=...    # optional, public URL prefix of covers -> COVER_BASE_URL/001.png
