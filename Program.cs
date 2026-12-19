@@ -18,8 +18,11 @@
 //                           default: raw GitHub URL of covers/ in this repo -> covers/001.jpg
 //   COVER_EXT=jpg           optional, cover file extension (default jpg)
 //   --no-cover              publish with a frame from the video instead of the cover
+//   FFMPEG=...              optional, path to ffmpeg.exe (default: ffmpeg from PATH)
+//   --no-transcode          upload the mp4 as is (by default audio is re-encoded to AAC 48 kHz stereo)
 //   THUMB_OFFSET_MS=...     optional, frame (ms) to use as cover when COVER_BASE_URL is not set
 
+using System.Diagnostics;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
@@ -39,6 +42,10 @@ internal static class Program
     private const string DefaultCoverBaseUrl = "https://raw.githubusercontent.com/mks-racins-dev/igram-publisher/main/covers";
 
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromMinutes(15) };
+    // Separate client for rupload: only the "OAuth <token>" header, no default Bearer header.
+    private static readonly HttpClient UploadHttp = new() { Timeout = TimeSpan.FromMinutes(15) };
+    private static string? FfmpegPath;
+    private static bool SkipTranscode;
 
     private static async Task<int> Main(string[] args)
     {
@@ -123,6 +130,8 @@ internal static class Program
             }
 
             var delayMin = GetIntOption(args, "--delay-min", 60);
+            FfmpegPath = env.TryGetValue("FFMPEG", out var ff) && ff.Length > 0 ? ff : "ffmpeg";
+            SkipTranscode = args.Contains("--no-transcode");
 
             for (var i = 0; i < toPublish.Count; i++)
             {
@@ -173,7 +182,8 @@ internal static class Program
 
     private static async Task<PostedEntry> PublishReelAsync(string userId, Episode episode, string? coverUrl, string? thumbOffset)
     {
-        var fileSize = new FileInfo(episode.VideoPath).Length;
+        var videoPath = SkipTranscode ? episode.VideoPath : await PrepareVideoAsync(episode);
+        var fileSize = new FileInfo(videoPath).Length;
 
         // 1. Create a resumable Reels container.
         var form = new Dictionary<string, string>
@@ -194,8 +204,8 @@ internal static class Program
         Console.WriteLine($"Контейнер: {containerId}");
 
         // 2. Upload the local video file.
-        Console.WriteLine($"Загружаю видео ({fileSize / 1024 / 1024} МБ)...");
-        await using (var fs = File.OpenRead(episode.VideoPath))
+        Console.WriteLine($"Загружаю видео ({fileSize / 1024.0 / 1024.0:F1} МБ)...");
+        await using (var fs = File.OpenRead(videoPath))
         {
             using var req = new HttpRequestMessage(HttpMethod.Post, uploadUri);
             req.Headers.TryAddWithoutValidation("Authorization", $"OAuth {GetToken()}");
@@ -203,7 +213,7 @@ internal static class Program
             req.Headers.TryAddWithoutValidation("file_size", fileSize.ToString());
             req.Content = new StreamContent(fs);
             req.Content.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
-            using var resp = await Http.SendAsync(req);
+            using var resp = await UploadHttp.SendAsync(req);
             await EnsureOkAsync(resp, "загрузка видео");
         }
 
@@ -276,6 +286,44 @@ internal static class Program
 
         if (token.Length < 100)
             Console.WriteLine("Внимание: токен подозрительно короткий (обычно 150–250 символов).");
+    }
+
+    // Instagram Reels need AAC audio at ≤48 kHz; the renders have 96 kHz mono, which Instagram rejects.
+    // Copy the video stream as is, re-encode audio to AAC 48 kHz stereo, put moov first.
+    private static async Task<string> PrepareVideoAsync(Episode episode)
+    {
+        var output = Path.Combine(Path.GetTempPath(), $"igpub_{episode.Number}.mp4");
+        var psi = new ProcessStartInfo(FfmpegPath!)
+        {
+            RedirectStandardError = true,
+            RedirectStandardOutput = true,
+            UseShellExecute = false,
+        };
+        foreach (var a in new[] { "-y", "-hide_banner", "-loglevel", "error", "-i", episode.VideoPath,
+                     "-c:v", "copy", "-c:a", "aac", "-ar", "48000", "-ac", "2", "-b:a", "128k",
+                     "-movflags", "+faststart", output })
+            psi.ArgumentList.Add(a);
+
+        Console.WriteLine("Готовлю видео для Instagram (звук → AAC 48 кГц)...");
+        Process process;
+        try
+        {
+            process = Process.Start(psi) ?? throw new InvalidOperationException("ffmpeg не запустился.");
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            throw new InvalidOperationException(
+                "ffmpeg не найден. Установи его (winget install Gyan.FFmpeg) или укажи путь в .env: FFMPEG=C:\\path\\ffmpeg.exe");
+        }
+
+        using (process)
+        {
+            var stderr = process.StandardError.ReadToEndAsync();
+            await process.WaitForExitAsync();
+            if (process.ExitCode != 0)
+                throw new InvalidOperationException($"ffmpeg завершился с кодом {process.ExitCode}: {await stderr}");
+        }
+        return output;
     }
 
     private static async Task EnsureCoverReachableAsync(string coverUrl)

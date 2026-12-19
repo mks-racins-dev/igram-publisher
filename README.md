@@ -32,4 +32,6 @@ dotnet run -- check                # test the token on both API hosts
 
 Covers are `covers/NNN.jpg` in this repo (1080×1920, converted from `IGRAM\branding\covers\NNN.png`). Instagram downloads them by URL, so the repo must stay public. If a cover URL is not reachable, nothing is published (use `--no-cover` to post with a video frame).
 
+Before upload each video goes through ffmpeg (needs `ffmpeg` in PATH or `FFMPEG=` in `.env`): the video stream is copied, audio is re-encoded to AAC 48 kHz stereo, because Instagram rejects the 96 kHz audio of the renders. Originals in `episodes\out` are not touched. `--no-transcode` skips this.
+
 Published episodes are recorded in `IGRAM\episodes\posted.json`, so nothing is posted twice.
