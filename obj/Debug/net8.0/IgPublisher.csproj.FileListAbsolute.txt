@@ -1,0 +1,15 @@
+C:\Users\mks\Desktop\DEV\IGRAM\igram-publisher\bin\Debug\net8.0\IgPublisher.exe
+C:\Users\mks\Desktop\DEV\IGRAM\igram-publisher\bin\Debug\net8.0\IgPublisher.deps.json
+C:\Users\mks\Desktop\DEV\IGRAM\igram-publisher\bin\Debug\net8.0\IgPublisher.runtimeconfig.json
+C:\Users\mks\Desktop\DEV\IGRAM\igram-publisher\bin\Debug\net8.0\IgPublisher.dll
+C:\Users\mks\Desktop\DEV\IGRAM\igram-publisher\bin\Debug\net8.0\IgPublisher.pdb
+C:\Users\mks\Desktop\DEV\IGRAM\igram-publisher\obj\Debug\net8.0\IgPublisher.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\mks\Desktop\DEV\IGRAM\igram-publisher\obj\Debug\net8.0\IgPublisher.AssemblyInfoInputs.cache
+C:\Users\mks\Desktop\DEV\IGRAM\igram-publisher\obj\Debug\net8.0\IgPublisher.AssemblyInfo.cs
+C:\Users\mks\Desktop\DEV\IGRAM\igram-publisher\obj\Debug\net8.0\IgPublisher.csproj.CoreCompileInputs.cache
+C:\Users\mks\Desktop\DEV\IGRAM\igram-publisher\obj\Debug\net8.0\IgPublisher.sourcelink.json
+C:\Users\mks\Desktop\DEV\IGRAM\igram-publisher\obj\Debug\net8.0\IgPublisher.dll
+C:\Users\mks\Desktop\DEV\IGRAM\igram-publisher\obj\Debug\net8.0\refint\IgPublisher.dll
+C:\Users\mks\Desktop\DEV\IGRAM\igram-publisher\obj\Debug\net8.0\IgPublisher.pdb
+C:\Users\mks\Desktop\DEV\IGRAM\igram-publisher\obj\Debug\net8.0\IgPublisher.genruntimeconfig.cache
+C:\Users\mks\Desktop\DEV\IGRAM\igram-publisher\obj\Debug\net8.0\ref\IgPublisher.dll
