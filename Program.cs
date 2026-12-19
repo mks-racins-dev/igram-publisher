@@ -14,10 +14,10 @@
 //   IGRAM_ROOT=...          optional, path to the IGRAM folder, e.g. C:\Users\mks\Desktop\DEV\IGRAM
 //                           (otherwise searched in parent folders and as a sibling IGRAM folder)
 //   IG_USER_ID=...          optional, looked up via /me when missing
-//   COVER_BASE_URL=...      optional, public URL prefix of the covers, e.g.
-//                           https://raw.githubusercontent.com/<user>/<repo>/main/covers
-//                           -> cover_url = COVER_BASE_URL/001.png
-//                           when missing, Instagram picks the cover from the video
+//   COVER_BASE_URL=...      optional, public URL prefix of the covers
+//                           default: raw GitHub URL of covers/ in this repo -> covers/001.jpg
+//   COVER_EXT=jpg           optional, cover file extension (default jpg)
+//   --no-cover              publish with a frame from the video instead of the cover
 //   THUMB_OFFSET_MS=...     optional, frame (ms) to use as cover when COVER_BASE_URL is not set
 
 using System.Net.Http.Headers;
@@ -35,6 +35,8 @@ internal static class Program
     private static bool FacebookToken;
     private const string RuploadBase = "https://rupload.facebook.com/ig-api-upload/" + ApiVersion;
     private const int MaxCaptionLength = 2200;
+    // Covers live in this (public) repo as covers/NNN.jpg; Instagram downloads them from here.
+    private const string DefaultCoverBaseUrl = "https://raw.githubusercontent.com/mks-racins-dev/igram-publisher/main/covers";
 
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromMinutes(15) };
 
@@ -125,10 +127,14 @@ internal static class Program
             for (var i = 0; i < toPublish.Count; i++)
             {
                 var episode = toPublish[i];
-                var coverUrl = env.TryGetValue("COVER_BASE_URL", out var cb) && cb.Length > 0
-                    ? $"{cb.TrimEnd('/')}/{episode.Number}.png"
-                    : null;
+                var noCover = args.Contains("--no-cover");
+                var coverBase = env.TryGetValue("COVER_BASE_URL", out var cb) && cb.Length > 0 ? cb : DefaultCoverBaseUrl;
+                var coverExt = env.TryGetValue("COVER_EXT", out var ce) && ce.Length > 0 ? ce.TrimStart('.') : "jpg";
+                var coverUrl = noCover ? null : $"{coverBase.TrimEnd('/')}/{episode.Number}.{coverExt}";
                 env.TryGetValue("THUMB_OFFSET_MS", out var thumbOffset);
+
+                if (coverUrl is not null)
+                    await EnsureCoverReachableAsync(coverUrl);
 
                 Console.WriteLine();
                 Console.WriteLine($"=== #{episode.Number} · {Path.GetFileName(episode.VideoPath)} ===");
@@ -270,6 +276,19 @@ internal static class Program
 
         if (token.Length < 100)
             Console.WriteLine("Внимание: токен подозрительно короткий (обычно 150–250 символов).");
+    }
+
+    private static async Task EnsureCoverReachableAsync(string coverUrl)
+    {
+        // Plain request without the API token: the cover must be publicly downloadable.
+        using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+        using var resp = await client.GetAsync(coverUrl, HttpCompletionOption.ResponseHeadersRead);
+        if (!resp.IsSuccessStatusCode)
+            throw new InvalidOperationException(
+                $"Обложка недоступна ({(int)resp.StatusCode}): {coverUrl}. Ничего не опубликовано. " +
+                "Проверь, что covers/ запушены в публичный репозиторий, или запусти с --no-cover.");
+        var type = resp.Content.Headers.ContentType?.MediaType ?? "";
+        Console.WriteLine($"Обложка доступна: {coverUrl} ({type})");
     }
 
     private static async Task<string> GetUserIdAsync()

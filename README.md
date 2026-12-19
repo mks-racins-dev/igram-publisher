@@ -14,7 +14,7 @@ Put `.env` in the project folder. Point it at the `IGRAM` folder with `IGRAM_ROO
 IGRAM_ROOT=C:\Users\mks\Desktop\DEV\IGRAM
 IG_TOKEN=...          # required, Instagram user access token (instagram_business_content_publish)
 IG_USER_ID=...        # optional, looked up via /me if empty
-COVER_BASE_URL=...    # optional, public URL prefix of covers -> COVER_BASE_URL/001.png
+COVER_BASE_URL=...    # optional, default: this repo's covers/ on raw.githubusercontent.com -> covers/001.jpg
 THUMB_OFFSET_MS=...   # optional, cover frame in ms when COVER_BASE_URL is not set
 ```
 
@@ -29,5 +29,7 @@ dotnet run -- all --delay-min 60   # publish all remaining, one per N minutes
 dotnet run -- quota                # API publishing quota for the last 24 h
 dotnet run -- check                # test the token on both API hosts
 ```
+
+Covers are `covers/NNN.jpg` in this repo (1080×1920, converted from `IGRAM\branding\covers\NNN.png`). Instagram downloads them by URL, so the repo must stay public. If a cover URL is not reachable, nothing is published (use `--no-cover` to post with a video frame).
 
 Published episodes are recorded in `IGRAM\episodes\posted.json`, so nothing is posted twice.
