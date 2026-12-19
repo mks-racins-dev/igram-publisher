@@ -63,14 +63,15 @@ jobs:
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
           YT_PRIVACY: ${{ vars.YT_PRIVACY }}
-          PLATFORM: ${{ inputs.platform || 'all' }}
-          EPISODE: ${{ inputs.episode }}
-          COUNT: ${{ inputs.count || '1' }}
-          DRY_RUN: ${{ inputs.dry_run }}
+          # Not PLATFORM/CONFIGURATION: dotnet treats those env vars as MSBuild properties.
+          PUB_TARGET: ${{ inputs.platform || 'all' }}
+          PUB_EPISODE: ${{ inputs.episode }}
+          PUB_COUNT: ${{ inputs.count || '1' }}
+          PUB_DRY_RUN: ${{ inputs.dry_run }}
         run: |
-          args=(publish "$PLATFORM" --count "$COUNT")
-          if [ -n "$EPISODE" ]; then args+=(--episode "$EPISODE"); fi
-          if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          args=(publish "$PUB_TARGET" --count "$PUB_COUNT")
+          if [ -n "$PUB_EPISODE" ]; then args+=(--episode "$PUB_EPISODE"); fi
+          if [ "$PUB_DRY_RUN" = "true" ]; then args+=(--dry-run); fi
           dotnet run --project program -c Release --no-build -- "${args[@]}"
 
       - name: Commit published files
