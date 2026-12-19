@@ -19,6 +19,9 @@ instagram/ youtube/ threads/
   to_publish/       NNN.mp4 + NNN.jpg — ждут публикации, по возрастанию номера
   published/        то же после публикации + NNN.json (ссылка, ID, дата)
 .github/workflows/  ci.yml — сборка и проверка, publish.yml — ежедневная публикация
+docs/               GitHub Pages: главная, политика конфиденциальности, условия
+CLAUDE.md           память проекта для Claude Code
+.claude/skills/new-episode/   как делать новый урок; правила серии — series-rules.md
 ```
 
 Очередь — это просто папки: чтобы выпустить ролик заново, верни файлы из `published/` в `to_publish/`;
