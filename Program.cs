@@ -8,6 +8,7 @@
 //   dotnet run -- all --delay-min 60   publish all remaining, waiting N minutes between posts
 //   dotnet run -- quota                show the API publishing quota for the last 24 h
 //   dotnet run -- check                test the token against graph.facebook.com and graph.instagram.com
+//   dotnet run -- yt ...               YouTube Shorts, see YouTube.cs (yt auth / yt next / yt all / yt list)
 //
 // .env next to this project (or in the IGRAM folder):
 //   IG_TOKEN=...            required (Instagram user access token)
@@ -85,6 +86,12 @@ internal static class Program
             {
                 PrintList(episodes, state);
                 return 0;
+            }
+
+            if (command == "yt")
+            {
+                var settingsDir = envPath is not null ? Path.GetDirectoryName(Path.GetFullPath(envPath))! : root;
+                return await YouTube.RunAsync(args, root, settingsDir, env, episodes);
             }
 
             var token = CleanToken(Require(env, "IG_TOKEN"));
@@ -569,7 +576,7 @@ internal static class Program
     private static string Require(Dictionary<string, string> env, string key) =>
         env.TryGetValue(key, out var v) && v.Length > 0 ? v : throw new InvalidOperationException($"В .env нет {key}.");
 
-    private static int GetIntOption(string[] args, string name, int fallback)
+    internal static int GetIntOption(string[] args, string name, int fallback)
     {
         var i = Array.IndexOf(args, name);
         return i >= 0 && i + 1 < args.Length && int.TryParse(args[i + 1], out var v) ? v : fallback;
@@ -577,12 +584,12 @@ internal static class Program
 
     private static readonly JsonSerializerOptions JsonOpts = new() { WriteIndented = true };
 
-    private static Dictionary<string, PostedEntry> LoadState(string path) =>
+    internal static Dictionary<string, PostedEntry> LoadState(string path) =>
         File.Exists(path)
             ? JsonSerializer.Deserialize<Dictionary<string, PostedEntry>>(File.ReadAllText(path)) ?? new()
             : new();
 
-    private static void SaveState(string path, Dictionary<string, PostedEntry> state) =>
+    internal static void SaveState(string path, Dictionary<string, PostedEntry> state) =>
         File.WriteAllText(path, JsonSerializer.Serialize(state, JsonOpts));
 }
 

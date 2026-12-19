@@ -37,3 +37,27 @@ Videos are `videos/NNN.mp4` in this repo (audio re-encoded to AAC 48 kHz stereo,
 With `--local-upload` the local file is sent via rupload instead; then each video goes through ffmpeg (needs `ffmpeg` in PATH or `FFMPEG=` in `.env`): the video stream is copied, audio is re-encoded to AAC 48 kHz stereo, because Instagram rejects the 96 kHz audio of the renders. Originals in `episodes\out` are not touched. `--no-transcode` skips this.
 
 Published episodes are recorded in `IGRAM\episodes\posted.json`, so nothing is posted twice.
+
+## YouTube Shorts
+
+The same episodes go to YouTube as Shorts (title = first caption line + `#Shorts`, description = full caption, category Education, cover from `IGRAM\branding\covers\NNN.png` if the channel allows custom thumbnails).
+
+One-time setup:
+
+1. https://console.cloud.google.com → new project → **APIs & Services → Library** → enable **YouTube Data API v3**.
+2. **OAuth consent screen** → External → fill in the app name and your email → add yourself under **Test users**.
+3. **Credentials → Create credentials → OAuth client ID → Desktop app** → download the JSON, save it next to `.env` as `client_secret.json`.
+4. `dotnet run -- yt auth` — the browser opens, sign in with the channel's Google account.
+
+```powershell
+dotnet run -- yt next --dry-run    # preview title/description
+dotnet run -- yt next              # upload the next episode not on YouTube yet
+dotnet run -- yt episode 005       # one episode (--force to re-upload)
+dotnet run -- yt all --delay-min 60
+dotnet run -- yt list
+```
+
+`.env` (optional): `YT_PRIVACY=public|unlisted|private` (default public).
+
+Uploaded episodes are recorded in `IGRAM\episodes\youtube_posted.json`. While the OAuth app is in Testing mode, Google expires the sign-in after 7 days — run `yt auth` again then.
+YouTube may lock videos uploaded from unverified API projects as private; the script prints a warning when the returned privacy differs from the requested one.

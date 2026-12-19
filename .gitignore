@@ -4,3 +4,6 @@ obj/
 *.user
 .env
 posted.json
+client_secret*.json
+youtube_token.json
+youtube_posted.json
