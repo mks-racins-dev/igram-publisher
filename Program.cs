@@ -131,6 +131,7 @@ internal static class Program
 
             var delayMin = GetIntOption(args, "--delay-min", 60);
             FfmpegPath = env.TryGetValue("FFMPEG", out var ff) && ff.Length > 0 ? ff : "ffmpeg";
+            if (Directory.Exists(FfmpegPath)) FfmpegPath = Path.Combine(FfmpegPath, "ffmpeg.exe"); // folder given instead of exe
             SkipTranscode = args.Contains("--no-transcode");
 
             for (var i = 0; i < toPublish.Count; i++)
@@ -313,7 +314,7 @@ internal static class Program
         catch (System.ComponentModel.Win32Exception)
         {
             throw new InvalidOperationException(
-                "ffmpeg не найден. Установи его (winget install Gyan.FFmpeg) или укажи путь в .env: FFMPEG=C:\\path\\ffmpeg.exe");
+                $"ffmpeg не найден (пробовал: {FfmpegPath}). Укажи полный путь к ffmpeg.exe в .env: FFMPEG=C:\\...\\bin\\ffmpeg.exe");
         }
 
         using (process)
