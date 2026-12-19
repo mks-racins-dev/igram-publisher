@@ -7,6 +7,7 @@
 //   dotnet run -- episode 003          publish one specific episode
 //   dotnet run -- all --delay-min 60   publish all remaining, waiting N minutes between posts
 //   dotnet run -- quota                show the API publishing quota for the last 24 h
+//   dotnet run -- check                test the token against graph.facebook.com and graph.instagram.com
 //
 // .env next to this project (or in the IGRAM folder):
 //   IG_TOKEN=...            required (Instagram user access token)
@@ -73,7 +74,15 @@ internal static class Program
             var token = CleanToken(Require(env, "IG_TOKEN"));
             DescribeToken(token);
             Http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
-            var userId = env.TryGetValue("IG_USER_ID", out var id) && id.Length > 0 ? id : await GetUserIdAsync();
+            env.TryGetValue("IG_USER_ID", out var configuredId);
+
+            if (command == "check")
+            {
+                await CheckTokenAsync(configuredId);
+                return 0;
+            }
+
+            var userId = !string.IsNullOrEmpty(configuredId) ? configuredId : await GetUserIdAsync();
 
             if (command == "quota")
             {
@@ -289,6 +298,28 @@ internal static class Program
         var name = me.RootElement.TryGetProperty("username", out var un) ? un.GetString() : "?";
         Console.WriteLine($"Аккаунт: {name} ({id})");
         return id;
+    }
+
+    private static async Task CheckTokenAsync(string? igUserId)
+    {
+        var probes = new List<(string Name, string Url)>
+        {
+            ("graph.facebook.com /me", $"https://graph.facebook.com/{ApiVersion}/me?fields=id,name"),
+            ("graph.instagram.com /me", $"https://graph.instagram.com/{ApiVersion}/me?fields=user_id,username"),
+        };
+        if (!string.IsNullOrEmpty(igUserId))
+        {
+            probes.Add(("graph.facebook.com /IG_USER_ID", $"https://graph.facebook.com/{ApiVersion}/{igUserId}?fields=id,username"));
+            probes.Add(("graph.instagram.com /IG_USER_ID", $"https://graph.instagram.com/{ApiVersion}/{igUserId}?fields=id,username"));
+        }
+
+        foreach (var (name, url) in probes)
+        {
+            using var resp = await Http.GetAsync(url);
+            var body = await resp.Content.ReadAsStringAsync();
+            var verdict = resp.IsSuccessStatusCode ? "OK  " : "FAIL";
+            Console.WriteLine($"{verdict} {name}: HTTP {(int)resp.StatusCode} {body}");
+        }
     }
 
     private static async Task PrintQuotaAsync(string userId)

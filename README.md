@@ -27,6 +27,7 @@ dotnet run -- next                 # publish the next unpublished episode
 dotnet run -- episode 005          # publish a specific episode (--force to repost)
 dotnet run -- all --delay-min 60   # publish all remaining, one per N minutes
 dotnet run -- quota                # API publishing quota for the last 24 h
+dotnet run -- check                # test the token on both API hosts
 ```
 
 Published episodes are recorded in `IGRAM\episodes\posted.json`, so nothing is posted twice.
