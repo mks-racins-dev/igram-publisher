@@ -19,7 +19,10 @@
 //   COVER_EXT=jpg           optional, cover file extension (default jpg)
 //   --no-cover              publish with a frame from the video instead of the cover
 //   FFMPEG=...              optional, path to ffmpeg.exe (default: ffmpeg from PATH)
-//   --no-transcode          upload the mp4 as is (by default audio is re-encoded to AAC 48 kHz stereo)
+//   default: Instagram downloads the video from videos/NNN.mp4 in this repo (video_url)
+//   VIDEO_BASE_URL=...      optional, other public URL prefix for the videos
+//   --local-upload          upload the local mp4 via rupload instead (needs ffmpeg, see below)
+//   --no-transcode          with --local-upload: upload the mp4 as is (default: audio -> AAC 48 kHz stereo)
 //   THUMB_OFFSET_MS=...     optional, frame (ms) to use as cover when COVER_BASE_URL is not set
 
 using System.Diagnostics;
@@ -40,12 +43,16 @@ internal static class Program
     private const int MaxCaptionLength = 2200;
     // Covers live in this (public) repo as covers/NNN.jpg; Instagram downloads them from here.
     private const string DefaultCoverBaseUrl = "https://raw.githubusercontent.com/mks-racins-dev/igram-publisher/main/covers";
+    // Videos (audio already re-encoded to AAC 48 kHz stereo) live in this repo as videos/NNN.mp4.
+    private const string DefaultVideoBaseUrl = "https://raw.githubusercontent.com/mks-racins-dev/igram-publisher/main/videos";
 
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromMinutes(15) };
     // Separate client for rupload: only the "OAuth <token>" header, no default Bearer header.
     private static readonly HttpClient UploadHttp = new() { Timeout = TimeSpan.FromMinutes(15) };
     private static string? FfmpegPath;
     private static bool SkipTranscode;
+    private static bool LocalUpload;      // --local-upload: send the file to rupload instead of video_url
+    private static string VideoBaseUrl = DefaultVideoBaseUrl;
 
     private static async Task<int> Main(string[] args)
     {
@@ -133,6 +140,8 @@ internal static class Program
             FfmpegPath = env.TryGetValue("FFMPEG", out var ff) && ff.Length > 0 ? ff : "ffmpeg";
             if (Directory.Exists(FfmpegPath)) FfmpegPath = Path.Combine(FfmpegPath, "ffmpeg.exe"); // folder given instead of exe
             SkipTranscode = args.Contains("--no-transcode");
+            LocalUpload = args.Contains("--local-upload");
+            if (env.TryGetValue("VIDEO_BASE_URL", out var vb) && vb.Length > 0) VideoBaseUrl = vb;
 
             for (var i = 0; i < toPublish.Count; i++)
             {
@@ -183,20 +192,41 @@ internal static class Program
 
     private static async Task<PostedEntry> PublishReelAsync(string userId, Episode episode, string? coverUrl, string? thumbOffset)
     {
-        var videoPath = SkipTranscode ? episode.VideoPath : await PrepareVideoAsync(episode);
-        var fileSize = new FileInfo(videoPath).Length;
-
-        // 1. Create a resumable Reels container.
         var form = new Dictionary<string, string>
         {
             ["media_type"] = "REELS",
-            ["upload_type"] = "resumable",
             ["caption"] = episode.Caption,
             ["share_to_feed"] = "true",
         };
         if (coverUrl is not null) form["cover_url"] = coverUrl;
         else if (!string.IsNullOrEmpty(thumbOffset)) form["thumb_offset"] = thumbOffset;
 
+        string containerId;
+        if (!LocalUpload)
+        {
+            // 1+2. Instagram downloads the video itself from a public URL.
+            var videoUrl = $"{VideoBaseUrl.TrimEnd('/')}/{episode.Number}.mp4";
+            await EnsureUrlReachableAsync(videoUrl, "Видео");
+            form["video_url"] = videoUrl;
+            using var created = await PostFormAsync($"{GraphBase}/{userId}/media", form);
+            containerId = created.RootElement.GetProperty("id").GetString()!;
+            Console.WriteLine($"Контейнер: {containerId}");
+        }
+        else
+        {
+            containerId = await CreateAndUploadAsync(userId, episode, form);
+        }
+
+        return await WaitAndPublishAsync(userId, containerId);
+    }
+
+    private static async Task<string> CreateAndUploadAsync(string userId, Episode episode, Dictionary<string, string> form)
+    {
+        var videoPath = SkipTranscode ? episode.VideoPath : await PrepareVideoAsync(episode);
+        var fileSize = new FileInfo(videoPath).Length;
+
+        // 1. Create a resumable Reels container.
+        form["upload_type"] = "resumable";
         using var container = await PostFormAsync($"{GraphBase}/{userId}/media", form);
         var containerId = container.RootElement.GetProperty("id").GetString()!;
         var uploadUri = container.RootElement.TryGetProperty("uri", out var u) && u.GetString() is { Length: > 0 } s
@@ -217,7 +247,11 @@ internal static class Program
             using var resp = await UploadHttp.SendAsync(req);
             await EnsureOkAsync(resp, "загрузка видео");
         }
+        return containerId;
+    }
 
+    private static async Task<PostedEntry> WaitAndPublishAsync(string userId, string containerId)
+    {
         // 3. Wait until Instagram has processed the video.
         Console.Write("Обработка");
         var deadline = DateTime.UtcNow.AddMinutes(15);
@@ -327,17 +361,18 @@ internal static class Program
         return output;
     }
 
-    private static async Task EnsureCoverReachableAsync(string coverUrl)
+    private static Task EnsureCoverReachableAsync(string coverUrl) => EnsureUrlReachableAsync(coverUrl, "Обложка");
+
+    private static async Task EnsureUrlReachableAsync(string url, string what)
     {
-        // Plain request without the API token: the cover must be publicly downloadable.
+        // Plain request without the API token: Instagram must be able to download it publicly.
         using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
-        using var resp = await client.GetAsync(coverUrl, HttpCompletionOption.ResponseHeadersRead);
+        using var resp = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead);
         if (!resp.IsSuccessStatusCode)
             throw new InvalidOperationException(
-                $"Обложка недоступна ({(int)resp.StatusCode}): {coverUrl}. Ничего не опубликовано. " +
-                "Проверь, что covers/ запушены в публичный репозиторий, или запусти с --no-cover.");
-        var type = resp.Content.Headers.ContentType?.MediaType ?? "";
-        Console.WriteLine($"Обложка доступна: {coverUrl} ({type})");
+                $"{what}: ссылка не открывается ({(int)resp.StatusCode}): {url}. Ничего не опубликовано.");
+        var size = resp.Content.Headers.ContentLength is long l ? $", {l / 1024.0 / 1024.0:F1} МБ" : "";
+        Console.WriteLine($"{what}: OK {url}{size}");
     }
 
     private static async Task<string> GetUserIdAsync()
