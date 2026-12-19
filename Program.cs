@@ -314,7 +314,7 @@ internal static class Program
 
     private static async Task<JsonDocument> ReadJsonAsync(HttpResponseMessage resp, string url)
     {
-        await EnsureOkAsync(resp, new Uri(url).AbsolutePath);
+        { var uri = new Uri(url); await EnsureOkAsync(resp, uri.Host + uri.AbsolutePath); }
         return JsonDocument.Parse(await resp.Content.ReadAsStringAsync());
     }
 
