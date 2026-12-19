@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><title>#008 · SQL · IN и BETWEEN</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="engine/engine.css">
+<style>
+.note{margin-top:60px;width:66%;background:#f3ead2;border-radius:10px;padding:34px 40px;transform:rotate(-2deg);box-shadow:16px 16px 0 #c9bf9f,0 30px 60px rgba(0,0,0,.5)}
+.note h3{font:800 30px 'Manrope';color:#6b5a35;margin-bottom:14px}
+.note div{font:700 38px 'Manrope';color:#3b2a14;padding:8px 0;display:flex;gap:16px;align-items:center}
+.note div i{flex:none;position:relative;width:40px;height:40px;box-sizing:border-box;border:3px solid #6b5a35;border-radius:8px}
+.note div i svg{position:absolute;left:50%;top:50%;width:30px;height:30px;transform:translate(-50%,-50%) scale(0);transition:transform .35s cubic-bezier(.2,1.6,.4,1)}
+.note div i.on svg{transform:translate(-50%,-50%) scale(1)}
+.ruler{margin-top:170px;width:92%;height:300px;position:relative}
+.ruler .line{position:absolute;left:0;right:0;top:120px;height:10px;margin-top:-5px;background:var(--line);border-radius:5px}
+.ruler .range{position:absolute;top:120px;height:10px;margin-top:-5px;background:var(--acc);border-radius:5px;box-shadow:0 0 20px rgba(245,196,81,.6);transform:scaleX(0);transform-origin:left;transition:transform .8s var(--ease)}
+.ruler .range.show{transform:scaleX(1)}
+.ruler .pt{position:absolute;top:120px;width:36px;height:36px;transform:translate(-50%,-50%);border-radius:50%;background:var(--card);border:4px solid var(--mute);box-sizing:border-box;transition:all .5s}
+.ruler .pt.in{border-color:var(--acc);background:var(--acc);box-shadow:0 0 24px var(--acc)}
+.ruler .pt b{position:absolute;bottom:34px;left:50%;transform:translateX(-50%);font:700 28px 'Manrope';white-space:nowrap}
+.ruler .pt span{position:absolute;top:34px;left:50%;transform:translateX(-50%);font:700 24px 'JetBrains Mono';color:var(--mute);white-space:nowrap}
+.ruler .pt.in span{color:var(--acc)}
+.ruler .tick{position:absolute;top:120px;width:4px;height:90px;background:var(--acc);transform:translate(-50%,0);opacity:.0;transition:opacity .5s}
+.ruler .tick b{position:absolute;top:96px;left:50%;transform:translateX(-50%);font:800 30px 'JetBrains Mono';color:var(--acc)}
+.ruler.lit .tick{opacity:1}
+</style></head>
+<body><div id="wrap"><div id="stage"></div></div>
+<script src="engine/engine.js"></script><script src="engine/lesson.js"></script><script src="audio/008/subs.js"></script>
+<script>
+const NP={name:'товары',head:['название','цена'],rows:ROWS.map(r=>[r[1],r[2]]),grid:'2fr 1.3fr'};
+const X=p=>(p/400*100)+'%';   // цена → позиция на линейке (0–400 ₽)
+const CHECK='<svg viewBox="0 0 30 30"><path d="M5 16l7 7L26 7" fill="none" stroke="#1f7a4d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function rulerHTML(){
+  const pts=ROWS.map(r=>[r[1],parseInt(r[2])]).sort((a,b)=>a[1]-b[1]);
+  return '<div class="line"></div>'+`<div class="range" id="rg" style="left:${X(100)};width:${X(150)}"></div>`+
+    [100,250].map(v=>`<div class="tick" style="left:${X(v)}"><b>${v}</b></div>`).join('')+
+    pts.map((p,i)=>`<div class="pt" data-p="${p[1]}" style="left:${X(p[1])}"><b style="bottom:${i%2?'80px':'34px'}">${p[0]}</b><span>${p[1]}</span></div>`).join('');
+}
+LESSON({ep:'008', progress:.16,
+  keywords:['список','скобк','от','до','края','меньшее','большее','ноль'],
+  scenes:[
+    {type:'bridge',id:'b0',min:6,prev:'007',code:"SELECT название FROM товары\nWHERE название LIKE '%о%';",
+     table:{name:'товары',head:['название'],rows:ROWS.map(r=>[r[1]]),grid:'1fr'},hot:[0,2],
+     answers:['1','2','3'],right:1,answerText:'молоко и кофе'},
+    {type:'boss',id:'h1',min:7,title:'Список <em>и</em> диапазон',text:'Покажи <em>молоко, хлеб и сыр</em>.<br>И всё <em>от 100 до 250 ₽</em>',
+     chips:[["IN (…)",'из списка'],["BETWEEN",'от и до']]},
+    {type:'custom',id:'g1',min:6.5,title:'<em>IN</em> = список<br>покупок',sub:'Подходит всё, что есть в списке',
+     html:'<div class="note a" id="nt"><h3>Купить:</h3><div><i></i>молоко</div><div><i></i>хлеб</div><div><i></i>сыр</div></div>',
+     reset(){$$('#nt i').forEach(i=>{i.innerHTML=CHECK; i.classList.remove('on')})},
+     run(t,d){cascade('#g1',t+.2,.4); $$('#nt i').forEach((e,i)=>at(t+d*(.45+i*.12),()=>{e.classList.add('on'); sfx.pop()}))}},
+    {type:'code',id:'m1',min:6.5,title:'<em>IN</em> в запросе',sub:'вместо трёх OR — одна строчка',
+     code:'{{SELECT название\nFROM товары}}',add:"\n[[WHERE название IN]]\n[[('молоко', 'хлеб', 'сыр')]];",addAt:.12,
+     table:{name:'товары',head:['название'],rows:ROWS.map(r=>[r[1]]),grid:'1fr'},
+     steps:[{at:.62,keep:[0,1,3]},{at:.85,title:'результат: из списка'}]},
+    {type:'custom',id:'g2',min:6.5,title:'<em>BETWEEN</em><br>= от и до',sub:'Края тоже входят',
+     html:'<div class="ruler a" id="rl"></div>',
+     reset(){const r=$('#rl'); r.innerHTML=rulerHTML(); r.classList.remove('lit')},
+     run(t,d){cascade('#g2',t+.2,.4);
+       at(t+d*.35,()=>{$('#rg').classList.add('show'); $('#rl').classList.add('lit'); sfx.pop()});
+       at(t+d*.55,()=>{$$('#rl .pt').forEach(p=>{const v=+p.dataset.p; if(v>=100&&v<=250)p.classList.add('in')}); sfx.ding()})}},
+    {type:'code',id:'m2',min:6.5,title:'<em>BETWEEN</em> в запросе',sub:'BETWEEN меньшее AND большее',
+     code:'{{SELECT название, цена\nFROM товары}}',add:'\n[[WHERE цена BETWEEN 100 AND 250]];',addAt:.1,table:NP,
+     steps:[{at:.6,keep:[3,4]},{at:.85,title:'результат: сыр и яйца'}]},
+    {type:'trap',id:'t1',min:8,rule:'Сначала <em>меньшее</em>,<br>потом большее',
+     bad:'WHERE цена BETWEEN 250 AND 100',why:'→ 0 строк',good:'WHERE цена BETWEEN 100 AND 250'},
+    {type:'final',id:'f1',min:4.5,lines:['<span class="mono" style="color:var(--sql)">IN</span> — <em>из списка</em>','<span class="mono" style="color:var(--sql)">BETWEEN</span> — <em>от и до</em>'],sub:'Края BETWEEN входят в диапазон'},
+    {type:'task',id:'q1',min:7.5,code:'SELECT название FROM товары\nWHERE цена BETWEEN 80 AND 120;',table:NP,
+     answers:['1','2','3'],next:{num:'009',html:'<em>NULL</em> —<br>пустая ячейка ≠ ноль →'}},
+  ]});
+</script></body></html>

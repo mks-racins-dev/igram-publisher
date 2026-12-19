@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><title>#024 · SQL · Подзапросы</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="engine/engine.css">
+<style>
+.nest{margin-top:70px;width:92%;border:4px solid var(--sql);border-radius:28px;padding:40px 30px 30px;position:relative;text-align:center}
+.nest>span{position:absolute;top:-26px;left:40px;background:var(--bg);padding:0 14px;font:800 30px 'JetBrains Mono';color:var(--sql)}
+.nest .in{margin:20px auto 0;width:80%;border:4px dashed var(--acc);border-radius:22px;padding:30px;font:800 36px 'JetBrains Mono';color:var(--acc);transition:all .6s var(--ease)}
+.nest .in.done{background:var(--acc);color:var(--bg);border-style:solid;transform:scale(.7)}
+.nest p{font:700 32px 'Manrope';margin:24px 0 0;color:var(--mute)}
+</style></head>
+<body><div id="wrap"><div id="stage"></div></div>
+<script src="engine/engine.js"></script><script src="engine/lesson.js"></script><script src="audio/024/subs.js"></script>
+<script>
+const T={name:'товары',head:['название','цена'],rows:ROWS.map(r=>[r[1],r[2]]),grid:'2fr 1.3fr'};
+LESSON({ep:'024', progress:.48,
+  keywords:['средн','матрёшк','внутри','сначала','подзапрос','скобк','дороже'],
+  scenes:[
+    {type:'bridge',id:'b0',min:6,prev:'023',code:'-- покупатели: id 1–5\nSELECT имя, сумма FROM покупатели\nLEFT JOIN чеки ON …;',
+     table:{name:'результат',head:['имя','сумма'],rows:[['Аня','420'],['Аня','1 210'],['Борис','164'],['Вика','89'],['Глеб','NULL'],['Даша','349']],grid:'1.5fr 1.5fr'},hot:[4],
+     answers:['5','6','7'],right:1,answerText:'6 — у Ани два чека, у Глеба NULL'},
+    {type:'boss',id:'h1',min:6.5,title:'Дороже <em>среднего</em>',text:'Какие товары стоят дороже,<br>чем <em>в среднем</em> по магазину?',html:plainTable(T.name,T.head,T.rows,T.grid)},
+    {type:'custom',id:'g1',min:8.5,title:'Запрос <em>в запросе</em>',sub:'Как матрёшка: сначала внутренний',
+     html:'<div class="nest a"><span>внешний</span><div>товары, где цена &gt;</div><div class="in" id="inq">SELECT AVG(цена)</div><p id="np">сначала считаем то, что в скобках</p></div>',
+     reset(){const e=$('#inq'); e.classList.remove('done'); e.textContent='SELECT AVG(цена)'},
+     run(t,d){cascade('#g1',t+.2,.4); at(t+d*.55,()=>{const e=$('#inq'); e.classList.add('done'); e.textContent='162'; sfx.ding()})}},
+    {type:'code',id:'m1',min:9,title:'Пишем <em>в скобках</em>',
+     code:'SELECT название FROM товары\nWHERE цена > [[(SELECT AVG(цена)]]\n               [[FROM товары)]];',addAt:.08,table:T,
+     steps:[{at:.55,title:'среднее = 162'},{at:.7,keep:[2,3]}]},
+    {type:'code',id:'m2',min:8,title:'Подзапрос <em>со списком</em>',sub:'через IN',
+     code:'SELECT имя FROM покупатели\nWHERE id [[IN (SELECT покупатель_id]]\n            [[FROM чеки)]];',addAt:.08,
+     table:{name:'покупатели',head:['id','имя'],rows:DB.покупатели.rows.map(r=>[r[0],r[1]]),grid:'.7fr 2fr'},steps:[{at:.7,keep:[0,1,2,4]}]},
+    {type:'trap',id:'t1',min:8,rule:'Для <em>=</em> подзапрос должен дать<br><em>одно</em> значение',
+     bad:'WHERE id = (SELECT покупатель_id\n            FROM чеки)',why:'→ ошибка: там 5 значений',good:'WHERE id IN (SELECT покупатель_id\n             FROM чеки)'},
+    {type:'task',id:'q1',min:8,code:'SELECT имя FROM покупатели\nWHERE id IN (SELECT покупатель_id\n  FROM чеки WHERE сумма > 300);',
+     table:{name:'чеки',head:['покупатель_id','сумма'],rows:DB.чеки.rows.map(r=>[r[1],r[3]]),grid:'1.8fr 1.4fr'},
+     answers:['1','2','3'],next:{num:'025',html:'<em>Финальный босс</em> —<br>переход в Middle →'}},
+  ]});
+</script></body></html>

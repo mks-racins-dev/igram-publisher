@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><title>#004 · SQL · ORDER BY</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="engine/engine.css">
+<style>
+.shelfrow{margin-top:80px;width:100%;display:flex;gap:18px;justify-content:center;padding-bottom:26px;position:relative}
+.shelfrow::after{content:"";position:absolute;left:-10px;right:-10px;bottom:0;height:18px;background:#3a4560;border-radius:4px;box-shadow:0 8px 0 #262e42}
+.bx2{width:160px;height:190px;border-radius:12px;background:linear-gradient(180deg,#d9a55b,#b98541);display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding-bottom:16px;gap:8px;box-shadow:inset 0 -10px 0 rgba(0,0,0,.15)}
+.bx2 b{font:800 26px 'Manrope';color:#3b2a14}
+.bx2 span{font:800 26px 'JetBrains Mono';color:#3b2a14;background:#f6e7c6;border-radius:8px;padding:2px 10px;transition:background .4s}
+.bx2.lit span{background:var(--acc)}
+.arrow{margin-top:40px;font:800 34px 'JetBrains Mono';color:var(--acc);opacity:0;transition:opacity .6s}
+.arrow.show{opacity:1}
+</style></head>
+<body><div id="wrap"><div id="stage"></div></div>
+<script src="engine/engine.js"></script><script src="engine/lesson.js"></script><script src="audio/004/subs.js"></script>
+<script>
+const NP={name:'товары',head:['название','цена'],rows:ROWS.map(r=>[r[1],r[2]]),grid:'2fr 1.3fr'};
+const ASC=[1,0,4,3,2], DESC=[2,3,4,0,1];
+function flipOrder(box,order){   // коробки на полке меняются местами
+  const kids=[...box.children], before=kids.map(k=>k.getBoundingClientRect().left), S=stage.getBoundingClientRect().width/1080;
+  order.forEach(i=>box.appendChild(kids[i]));
+  kids.forEach((k,i)=>{const dx=(before[i]-k.getBoundingClientRect().left)/S; k.style.transition='none'; k.style.transform=`translateX(${dx}px)`;
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{k.style.transition='transform 1.1s cubic-bezier(.65,0,.35,1)'; k.style.transform=''}))});
+}
+const shelfHTML=()=>ROWS.map(r=>`<div class="bx2"><b>${r[1]}</b><span>${r[2]}</span></div>`).join('');
+LESSON({ep:'004', progress:.08,
+  keywords:['ценник','порядк','дешёв','дорог','убыван','возраст','ошибк','полк','коробк'],
+  scenes:[
+    {type:'bridge',id:'b0',min:6,prev:'003',code:'SELECT название FROM товары\nWHERE цена > 100\nOR остаток < 10;',
+     table:{name:'товары',head:['название','цена','остаток'],rows:ROWS.map(r=>[r[1],r[2],r[3]]),grid:'2fr 1.3fr 1.3fr'},hot:[2,3,4],
+     answers:['2','3','4'],right:1,answerText:'3 строки'},
+    {type:'boss',id:'h1',min:6.5,title:'Как <em>попало</em>?',text:'Сделай ценник для витрины:<br><em>от дешёвых к дорогим</em>',
+     html:'<div class="tcard mini a" style="margin-top:50px;--g:2fr 1.3fr"><div class="tname">товары</div>'+ROWS.map(r=>`<div class="row" style="grid-template-columns:var(--g)"><div>${r[1]}</div><div>${r[2]}</div></div>`).join('')+'</div>'},
+    {type:'custom',id:'g1',min:8,title:'<em>ORDER BY</em><br>= по порядку',sub:'Расставляем коробки на полке',
+     html:'<div class="shelfrow a" id="shelf"></div><div class="arrow" id="arr">дешевле ──────────▶ дороже</div>',
+     reset(){$('#shelf').innerHTML=shelfHTML(); $('#arr').classList.remove('show')},
+     run(t,d){cascade('#g1',t+.2,.4);
+       at(t+d*.32,()=>{$$('#shelf .bx2').forEach(b=>b.classList.add('lit')); sfx.pop()});
+       at(t+d*.42,()=>{flipOrder($('#shelf'),ASC); sfx.whoosh()});
+       at(t+d*.7,()=>$('#arr').classList.add('show'))}},
+    {type:'code',id:'m1',min:7.5,title:'Добавляем <em>ORDER BY</em>',sub:'в конец запроса',
+     code:'{{SELECT название, цена\nFROM товары}}',add:'\n[[ORDER BY цена]];',addAt:.15,table:NP,
+     steps:[{at:.55,sort:ASC},{at:.82,title:'результат: по возрастанию'}]},
+    {type:'code',id:'d1',min:7,title:'Наоборот — <em>DESC</em>',sub:'DESC = по убыванию',
+     code:'{{SELECT название, цена\nFROM товары\nORDER BY цена}}',add:' [[DESC]];',addAt:.35,table:NP,
+     steps:[{at:.6,sort:DESC},{at:.85,title:'результат: от дорогих'}]},
+    {type:'trap',id:'t1',min:9,rule:'Сначала <span class="mono" style="color:var(--sql)">WHERE</span>,<br>потом <span class="mono" style="color:var(--sql)">ORDER BY</span>',
+     bad:'SELECT название FROM товары\nORDER BY цена\nWHERE цена < 200',why:'→ ошибка: не тот порядок',
+     good:'SELECT название FROM товары\nWHERE цена < 200\nORDER BY цена'},
+    {type:'final',id:'f1',min:4.5,lines:['<span class="mono" style="color:var(--sql)">ORDER BY</span><br>— <em>по порядку</em>','<span class="mono" style="color:var(--sql)">DESC</span> — <em>наоборот</em>'],
+     sub:'По умолчанию — от меньшего к большему (ASC)'},
+    {type:'task',id:'q1',min:7.5,question:'Какой товар будет первым?',code:'SELECT название FROM товары\nORDER BY остаток DESC;',
+     table:{name:'товары',head:['название','остаток'],rows:ROWS.map(r=>[r[1],r[3]]),grid:'2fr 1.3fr'},
+     answers:['яйца','молоко','кофе'],next:{num:'005',html:'<em>LIMIT</em> —<br>только топ-3 →'}},
+  ]});
+</script></body></html>

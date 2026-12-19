@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>#001 · SQL · SELECT</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="engine/engine.css">
+<style>
+/* Рим */
+.archive{margin-top:80px;width:820px;height:640px;position:relative;border-radius:22px;background:linear-gradient(180deg,#2a2232,#1d1824);border:1.5px solid var(--line);overflow:hidden}
+.scrolls{position:absolute;left:60px;right:60px;bottom:70px;display:grid;grid-template-columns:repeat(3,1fr);gap:30px 40px}
+.scr{height:150px;border-radius:12px;background:linear-gradient(90deg,#b98b52 0 8%,#ecd9b0 8% 92%,#b98b52 92%);position:relative;transition:filter 2.5s ease,transform 2.5s ease}
+.scr::before,.scr::after{content:"";position:absolute;left:18%;right:18%;height:5px;background:#a08455;border-radius:3px;top:45px}
+.scr::after{top:85px;right:35%}
+.candle{position:absolute;right:90px;top:70px;transform-origin:50% 100%;transition:transform 1.2s cubic-bezier(.5,0,.75,0)}
+.wax{width:44px;height:150px;background:linear-gradient(90deg,#efe6d2,#cfc3a8);border-radius:6px}
+.flame{width:34px;height:60px;margin:0 auto 6px;border-radius:50%/60% 60% 40% 40%;
+  background:radial-gradient(ellipse at 50% 70%,#fff6c2,#f5c451 40%,#e5762a 75%,transparent 80%);filter:drop-shadow(0 0 22px #f5a54a);animation:flick .15s ease-in-out infinite alternate}
+@keyframes flick{to{transform:scale(.92,1.06) rotate(2deg)}}
+.candle.fall{transform:rotate(-78deg) translate(-40px,30px)}
+.archive.burn .scr{filter:grayscale(1) brightness(.35);transform:scaleY(.85) translateY(10px)}
+/* Excel */
+.xl{margin-top:60px;width:100%;background:#f3f5f4;border-radius:16px;overflow:hidden;position:relative;box-shadow:0 30px 70px rgba(0,0,0,.5)}
+.xlbar{background:#1f7a4d;color:#fff;font:600 24px 'JetBrains Mono';padding:16px 24px;display:flex;justify-content:space-between}
+.xlgrid{display:grid;grid-template-columns:repeat(5,1fr);height:560px;overflow:hidden}
+.xlgrid div{border-right:1px solid #d6dbd8;border-bottom:1px solid #d6dbd8;height:56px;font:500 22px 'JetBrains Mono';color:#334;padding:14px 10px;white-space:nowrap;overflow:hidden}
+.xlgrid.scroll{animation:xlscroll .25s linear infinite}
+@keyframes xlscroll{to{transform:translateY(-56px)}}
+.xlfreeze{position:absolute;inset:0;top:56px;background:rgba(255,255,255,.75);backdrop-filter:blur(3px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;font:700 38px 'Manrope';color:#333;opacity:0;transition:opacity .4s}
+.xl.frozen .xlfreeze{opacity:1}
+.xl.frozen{animation:shake .5s}
+.spin{width:80px;height:80px;border-radius:50%;border:8px solid #ccd;border-top-color:#1f7a4d;animation:rot 1s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+#pg.max{color:var(--err)}
+/* сравнение */
+.cmp{margin-top:70px;width:100%;display:flex;flex-direction:column;gap:22px}
+.cmph,.cmpr{display:grid;grid-template-columns:1.3fr 1fr 1fr;align-items:center;gap:16px}
+.cmph{font:600 24px 'JetBrains Mono';color:var(--mute);padding:0 28px}
+.cmpr{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:30px 28px;opacity:0;transform:translateX(-40px);transition:all .6s var(--ease)}
+.cmpr.show{opacity:1;transform:none}
+.cmpr span{font:700 32px 'Manrope'} .cmpr b{font:800 34px 'JetBrains Mono'}
+.cmpr .y{color:var(--acc);opacity:0;transition:opacity .4s .5s} .cmpr.show .y{opacity:1}
+/* склад → таблица */
+.rack{margin-top:80px;width:820px;display:flex;flex-direction:column;gap:34px}
+.shelf{position:relative;padding-bottom:18px}
+.shelf,.tag,.bx{transition:opacity .7s var(--ease)}
+.shelf::after{content:"";position:absolute;left:-20px;right:-20px;bottom:0;height:16px;background:#3a4560;border-radius:4px;box-shadow:0 8px 0 #262e42}
+.shelf .tag{font:600 24px 'JetBrains Mono';color:var(--sql);margin-bottom:12px}
+.boxes{display:flex;gap:16px}
+.bx{width:110px;height:90px;border-radius:8px;background:linear-gradient(180deg,#d9a55b,#b98541);position:relative;box-shadow:inset 0 -8px 0 rgba(0,0,0,.15)}
+.bx::after{content:"";position:absolute;left:50%;top:0;width:18px;margin-left:-9px;height:100%;background:rgba(255,255,255,.18)}
+.hlshelf{z-index:5} .hlshelf .tag{color:var(--acc)}
+.hlshelf .bx{box-shadow:0 0 0 3px var(--acc),0 0 24px rgba(245,196,81,.5)}
+.bx.morph{transition:transform .8s cubic-bezier(.65,0,.35,1),background .8s,opacity .3s;background:#2a3245;border-radius:2px}
+.bx.morph::after{opacity:0}
+/* SELECT */
+.dim .c0,.dim .c3{opacity:.18}
+.pick .c1,.pick .c2{color:var(--acc);background:rgba(245,196,81,.07)}
+</style>
+</head>
+<body>
+<div id="wrap"><div id="stage">
+
+  <section class="scene" id="s0" style="justify-content:center">
+    <div class="a mono" style="font-size:220px;font-weight:800;color:var(--sql);letter-spacing:.04em;text-shadow:0 0 80px rgba(108,182,255,.35)">SQL</div>
+    <div class="big a" style="margin-top:30px">— это <em>инструмент</em></div>
+    <div class="big a">для решения проблем.</div>
+    <div class="sub a" style="margin-top:50px;font-size:40px">Вот и всё.</div>
+    <div class="cap a" style="margin-top:90px;font-size:56px">А какие <em>проблемы</em>?</div>
+  </section>
+
+  <section class="scene" id="srome">
+    <div class="a"><h1>Древний <em>Рим</em></h1><div class="uline"></div><div class="sub">Налоги, долги, кто кому должен</div></div>
+    <div class="archive a float" id="arch">
+      <div class="scrolls"><div class="scr"></div><div class="scr"></div><div class="scr"></div><div class="scr"></div><div class="scr"></div><div class="scr"></div></div>
+      <div class="candle" id="candle"><div class="flame"></div><div class="wax"></div></div>
+      <canvas id="firecv" width="820" height="640" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></canvas>
+    </div>
+    <div class="cap a" style="margin-top:60px">Всё на <em>свитках</em>.</div>
+    <div class="cap fade" id="romecap2" style="margin-top:16px">Одна свеча — и <span class="r">архива нет</span>.</div>
+  </section>
+
+  <section class="scene" id="s1">
+    <div class="a"><h1>А <em>сегодня</em>?</h1><div class="uline"></div><div class="sub">Всё записываем в Excel</div></div>
+    <div class="xl a" id="xl">
+      <div class="xlbar"><span>магазин.xlsx</span><span id="xlstate">готово</span></div>
+      <div class="xlgrid" id="xlgrid"></div>
+      <div class="xlfreeze"><div class="spin"></div><div>Не отвечает…</div></div>
+    </div>
+    <div class="cap a" style="margin-top:50px">Строк: <span class="mono" id="pg">0</span></div>
+    <div class="cap fade" id="xlcap" style="margin-top:16px">Тот же <span class="r">свиток</span>. Только цифровой.</div>
+  </section>
+
+  <section class="scene" id="sxl">
+    <div class="a"><h1>Excel <span style="color:var(--mute)">vs</span> <em>база</em></h1><div class="uline"></div></div>
+    <div class="cmp">
+      <div class="cmph"><span></span><span>EXCEL</span><span>БАЗА</span></div>
+      <div class="cmpr" id="c1"><span>Строк</span><b class="r">1 048 576</b><b class="y">миллиарды</b></div>
+      <div class="cmpr" id="c2"><span>Работают сразу</span><b class="r">1 человек</b><b class="y">сотни</b></div>
+      <div class="cmpr" id="c3"><span>Пожар, сбой</span><b class="r">всё пропало</b><b class="y">есть копии</b></div>
+    </div>
+    <div class="cap fade" id="cfin" style="margin-top:60px"><span class="mono" style="color:var(--sql)">SQL</span> — язык,<br>чтобы <em>говорить с базой</em>.</div>
+  </section>
+
+  <section class="scene" id="s2">
+    <div class="a"><h1>База данных<br>= <em>склад</em></h1><div class="uline"></div></div>
+    <div class="rack">
+      <div class="shelf a"><div class="tag">товары</div><div class="boxes"><div class="bx"></div><div class="bx"></div><div class="bx"></div><div class="bx"></div><div class="bx"></div><div class="bx"></div></div></div>
+      <div class="shelf a"><div class="tag">покупатели</div><div class="boxes"><div class="bx"></div><div class="bx"></div><div class="bx"></div><div class="bx"></div></div></div>
+      <div class="shelf a"><div class="tag">чеки</div><div class="boxes"><div class="bx"></div><div class="bx"></div><div class="bx"></div><div class="bx"></div><div class="bx"></div></div></div>
+    </div>
+    <div class="tcard" id="t2" style="position:absolute;left:72px;right:72px;top:560px;margin:0;opacity:0;transition:opacity .7s var(--ease)"></div>
+    <div class="cap fade" id="t2cap" style="position:absolute;left:72px;right:72px;top:1190px">Полка → <em>таблица</em><br>Коробка → <em>строка</em></div>
+  </section>
+
+  <section class="scene" id="s4">
+    <div class="a"><h1><em>SELECT</em><br>= «принеси»</h1><div class="uline"></div></div>
+    <div class="code a" style="margin-top:30px"><div class="dots"><i></i><i></i><i></i></div><div id="type4"></div></div>
+    <div class="tcard mini a" id="t4"></div>
+    <div class="tcard res mini" id="r4" style="margin-top:24px"></div>
+  </section>
+
+  <section class="scene" id="s5">
+    <div class="a"><h1>Ошибка <em>новичка</em></h1><div class="uline"></div></div>
+    <div class="code a" id="bad"><div class="dots"><i></i><i></i><i></i></div>
+      <span class="kw">SELECT</span> <span class="st">*</span><br><span class="kw">FROM</span> <span class="tb">товары</span>;<div class="mark r">✕</div></div>
+    <div class="cap a" style="margin-top:30px"><span class="r">*</span> = <span class="r">все столбцы</span> сразу</div>
+    <div class="code a" id="good"><div class="dots"><i></i><i></i><i></i></div>
+      <span class="kw">SELECT</span> <span class="id">название, цена</span><br><span class="kw">FROM</span> <span class="tb">товары</span>;<div class="mark" style="color:var(--acc)">✓</div></div>
+    <div class="cap a" style="margin-top:30px">Берём <em>только нужное</em></div>
+  </section>
+
+  <section class="scene" id="s6" style="justify-content:center">
+    <div class="big a"><span class="mono" style="color:var(--sql)">SELECT</span><br>— это<br><em>«принеси мне»</em></div>
+    <div class="uline a"></div>
+    <div class="sub a">Что принести → <b style="color:var(--text)">столбцы</b><br>Откуда → <b style="color:var(--text)">FROM таблица</b></div>
+  </section>
+
+  <section class="scene" id="s7">
+    <div class="a"><h1>Задача <em>дня</em></h1><div class="uline"></div><div class="sub">Сколько столбцов вернёт запрос?</div></div>
+    <div class="code a"><div class="dots"><i></i><i></i><i></i></div>
+      <span class="kw">SELECT</span> <span class="id">название, остаток</span><br><span class="kw">FROM</span> <span class="tb">товары</span>;</div>
+    <div class="answer a"><div>1</div><div>2</div><div>4</div></div>
+    <div class="cap a" style="margin-top:36px">Пиши ответ в <em>комменты</em> 👇</div>
+    <div class="next a"><div class="t">ЗАВТРА · #002</div><div class="v"><em>WHERE</em> — охранник,<br>который пускает только нужных →</div></div>
+  </section>
+</div></div>
+
+<script src="engine/engine.js"></script>
+<script src="audio/001/subs.js"></script>
+<script>
+const FIRE=makeFire($('#firecv'));
+
+function morphShelf(){   // полка → таблица: каждая коробка летит на место своей строки (FLIP)
+  const S=stage.getBoundingClientRect().width/1080, t2=$('#t2');
+  const shelves=$$('#s2 .shelf'), boxes=$$('.bx',shelves[0]).slice(0,ROWS.length), rows=$$('.row:not(.head)',t2);
+  shelves.slice(1).forEach(s=>s.classList.add('gone'));
+  $$('.bx',shelves[0]).slice(ROWS.length).forEach(b=>b.classList.add('gone'));
+  t2.style.opacity=1; sfx.whoosh();
+  boxes.forEach((b,i)=>later(i*260,()=>{
+    const br=b.getBoundingClientRect(), rr=rows[i].getBoundingClientRect();
+    b.style.transformOrigin='0 0';
+    b.style.transform=`translate(${(rr.left-br.left)/S}px,${(rr.top-br.top)/S}px) scale(${rr.width/br.width},${rr.height/br.height})`;
+    b.classList.add('morph');
+    later(750,()=>{rows[i].style.opacity=1; b.style.opacity=0; sfx.pop()});
+  }));
+  later(ROWS.length*260+900,()=>{shelves[0].classList.add('gone'); $('#t2cap').classList.add('show')});
+}
+function fillXL(){const items=['молоко','хлеб','кофе','сыр','яйца','чай','масло','сахар','соль','рис'];let h='';
+  for(let i=0;i<60;i++)h+=`<div>${i+1}</div><div>${items[i%10]}</div><div>${(i*37%300)+40} ₽</div><div>${i*7%50}</div><div>${2020+i%6}</div>`;$('#xlgrid').innerHTML=h}
+
+ENGINE.boot({
+  ep:'001', lang:'SQL', progress:.02,
+  keywords:['excel','база','баз','склад','таблиц','строк','столбц','звёздочк','свиток','свитк','принеси','sql'],
+  reset(){
+    fillXL(); $('#xl').classList.remove('frozen'); $('#xlgrid').classList.remove('scroll'); $('#pg').classList.remove('max'); $('#xlstate').textContent='готово';
+    $$('#s2 .hlshelf').forEach(e=>e.classList.remove('hlshelf'));
+    $$('#s2 .bx').forEach(b=>{b.style.transform='';b.style.opacity='';b.classList.remove('morph')});
+    table($('#t2'),'товары',HEAD,ROWS,[0,1,2,3]); $('#t2').style.opacity=0;
+    $$('#t2 .row:not(.head)').forEach(r=>{r.style.opacity=0;r.style.transition='opacity .4s'});
+    $('#candle').classList.remove('fall'); $('#arch').classList.remove('burn'); FIRE.reset();
+    $('#type4').innerHTML=''; $('#t4').classList.remove('dim','pick');
+    table($('#t4'),'товары',HEAD,ROWS.slice(0,3),[0,1,2,3]);
+    table($('#r4'),'результат',['название','цена'],ROWS.slice(0,3).map(r=>[r[1],r[2]]),[1,2]);
+  },
+  scenes:[
+    {id:'s0',min:5, run:(t,d)=>$$('#s0 .a').forEach((e,i)=>at(t+d*[.02,.14,.24,.48,.66][i],()=>{e.classList.add('show'); sfx.pop()}))},
+    {id:'srome',min:6.5, run:(t,d)=>{cascade('#srome',t+.3);
+       at(t+d*.3,()=>$('#candle').classList.add('fall'));
+       at(t+d*.3+.55,()=>{$('#arch').classList.add('burn'); FIRE.start(); sfx.fire(); $('#romecap2').classList.add('show')});
+       at(t+d+.2,()=>FIRE.stop())}},
+    {id:'s1',min:7, run:(t,d)=>{cascade('#s1',t+.2,.4); at(t+d*.82,()=>$('#xlcap').classList.add('show'));
+       at(t+1.2,()=>$('#xlgrid').classList.add('scroll')); count($('#pg'),1048576,t+1.2,d*.55);
+       at(t+1.2+d*.55,()=>{$('#xlgrid').classList.remove('scroll'); $('#xl').classList.add('frozen'); $('#pg').classList.add('max'); $('#xlstate').textContent='не отвечает'; sfx.err()})}},
+    {id:'sxl',min:7, run:(t,d)=>{cascade('#sxl',t+.2,.3);
+       ['#c1','#c2','#c3'].forEach((c,i)=>at(t+d*[.08,.38,.66][i],()=>{$(c).classList.add('show'); sfx.pop()}));
+       at(t+d*.86,()=>{$('#cfin').classList.add('show'); sfx.ding()})}},
+    {id:'s2',min:7, run:t=>{cascade('#s2',t+.2,.3);
+       at(t+1.6,()=>{$('#s2 .shelf').classList.add('hlshelf'); sfx.pop()}); at(t+2.4,morphShelf)}},
+    {id:'s4',min:7.2, run:(t,d)=>{cascade('#s4',t+.3,.4);
+       typeCode($('#type4'),'<span class="kw">SELECT</span> <span class="id">название, цена</span><br><span class="kw">FROM</span> <span class="tb">товары</span>;',t+1.4);
+       at(t+d*.45,()=>{$('#t4').classList.add('dim','pick'); sfx.pop()});
+       at(t+d*.62,()=>{$('#r4').classList.add('show'); sfx.whoosh()}); at(t+d*.68,()=>{$('#r4').classList.add('pulse'); sfx.ding()})}},
+    {id:'s5',min:6, run:(t,d)=>{cascade('#s5',t+.3,d*.15);
+       at(t+d*.2,()=>{$('#bad').classList.add('err'); sfx.err()}); at(t+d*.62,()=>{$('#good').classList.add('good','pulse'); sfx.ding()})}},
+    {id:'s6',min:3.5, run:t=>cascade('#s6',t+.2,.4)},
+    {id:'s7',min:4.5, run:t=>cascade('#s7',t+.2,.4)},
+  ]});
+</script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+# CI: build the publisher and check the content waiting in the queues.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-and-validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Install ffmpeg (ffprobe for audio checks)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
+      - name: Build
+        run: dotnet build program -c Release -nologo
+
+      - name: Validate captions, covers and audio
+        run: dotnet run --project program -c Release --no-build -- validate
+
+      - name: Queue status
+        run: dotnet run --project program -c Release --no-build -- status

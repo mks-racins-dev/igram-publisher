@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><title>#023 · SQL · LEFT JOIN</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="engine/engine.css">
+<style>
+.ven{margin:80px auto 0;width:760px;height:440px;position:relative}
+.ven>div{position:absolute;top:0;width:440px;height:440px;border-radius:50%;border:5px solid;display:flex;align-items:center;font:800 34px 'Manrope';transition:background .6s}
+.ven .a1{left:0;border-color:var(--sql);padding-left:50px} .ven .a2{right:0;border-color:#4FD1C5;justify-content:flex-end;padding-right:60px}
+.ven.on .a1{background:rgba(108,182,255,.22)}
+.ven b{position:absolute;left:50%;bottom:-80px;transform:translateX(-50%);font:800 38px 'JetBrains Mono';color:var(--acc);white-space:nowrap}
+.tcard .row.ghost{animation:born .7s var(--ease) both}
+@keyframes born{from{opacity:0;transform:translateY(-40px)}}
+</style></head>
+<body><div id="wrap"><div id="stage"></div></div>
+<script src="engine/engine.js"></script><script src="engine/lesson.js"></script><script src="audio/023/subs.js"></script>
+<script>
+const NAME={1:'Аня',2:'Борис',3:'Вика',4:'Глеб',5:'Даша'};
+const CH=DB.чеки.rows;
+const INN={name:'JOIN',head:['имя','сумма'],rows:CH.map(r=>[NAME[r[1]],r[3]]),grid:'1.5fr 1.5fr'};
+const LEFT=[['Аня','420'],['Аня','1 210'],['Борис','164'],['Вика','89'],['Глеб','NULL'],['Даша','349']];
+LESSON({ep:'023', progress:.46,
+  keywords:['левой','левая','всех','глеб','null','потер','left','чеков'],
+  scenes:[
+    {type:'bridge',id:'b0',min:6,prev:'022',code:"… JOIN покупатели ON …\nWHERE город = 'Москва';",
+     table:{name:'чеки ⋈ покупатели',head:['имя','город','сумма'],rows:CH.map(r=>[NAME[r[1]],{1:'Москва',2:'Казань',3:'Москва',5:'Казань'}[r[1]],r[3]]),grid:'1.3fr 1.5fr 1.2fr'},hot:[0,1,2],
+     answers:['2','3','4'],right:1,answerText:'3 — два чека Ани и один Вики'},
+    {type:'boss',id:'h1',min:7,title:'Где <em>Глеб</em>?',text:'Мне нужен список <em>всех</em> покупателей —<br>даже тех, кто ещё ничего не купил',html:tableHTML(INN,'h1t').replace('class="tcard','style="margin-top:50px" class="tcard')},
+    {type:'custom',id:'g1',min:7.5,title:'<em>LEFT JOIN</em>',sub:'Левая таблица — вся. Правая — если есть пара',
+     html:'<div class="ven" id="vn"><div class="a1">покупатели</div><div class="a2">чеки</div><b>LEFT JOIN</b></div>',
+     reset(){$('#vn').classList.remove('on')},
+     run(t,d){cascade('#g1',t+.2,.4); at(t+d*.45,()=>{$('#vn').classList.add('on'); sfx.whoosh()})}},
+    {type:'code',id:'m1',min:9,title:'Главная — <em>слева</em>',sub:'пишем её после FROM',
+     code:'SELECT имя, сумма\nFROM покупатели\n[[LEFT JOIN]] чеки\n  ON чеки.покупатель_id = покупатели.id;',addAt:.08,
+     table:{name:'результат',head:['имя','сумма'],rows:LEFT,grid:'1.5fr 1.5fr'},steps:[{at:.66,hot:[4]}]},
+    {type:'code',id:'m2',min:7,title:'Кто <em>без чеков</em>?',code:'{{SELECT имя FROM покупатели\nLEFT JOIN чеки ON …}}',add:'\n[[WHERE сумма IS NULL]];',addAt:.12,
+     table:{name:'результат',head:['имя','сумма'],rows:LEFT,grid:'1.5fr 1.5fr'},steps:[{at:.6,keep:[4]},{at:.82,title:'это Глеб'}]},
+    {type:'final',id:'f1',min:5,lines:['<span class="mono" style="color:var(--sql)">JOIN</span> — только пары','<span class="mono" style="color:var(--sql)">LEFT JOIN</span> — <em>все слева</em>'],sub:'Нет пары — справа NULL'},
+    {type:'task',id:'q1',min:7.5,code:'-- покупатели: id 1–5\nSELECT имя, сумма FROM покупатели\nLEFT JOIN чеки ON …;',
+     table:{name:'чеки',head:['id','покупатель_id'],rows:CH.map(r=>[r[0],r[1]]),grid:'.8fr 2fr'},
+     answers:['5','6','7'],next:{num:'024',html:'<em>Подзапросы</em> —<br>запрос в запросе →'}},
+  ]});
+</script></body></html>

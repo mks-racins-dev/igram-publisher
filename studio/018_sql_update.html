@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><title>#018 · SQL · UPDATE</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="engine/engine.css">
+<style>
+.tag3{margin:90px auto 0;width:520px;height:300px;background:#f3ead2;border-radius:24px;position:relative;display:grid;place-items:center;color:#3b2a14;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.tag3 small{position:absolute;top:28px;font:800 34px 'Manrope'}
+.tag3 b{font:800 110px 'JetBrains Mono';transition:all .5s}
+.tag3 b.old{color:#b44;text-decoration:line-through;transform:translateY(-40px) scale(.6);opacity:.6}
+.tag3 i{position:absolute;bottom:36px;font:800 80px 'JetBrains Mono';font-style:normal;color:#2a7a3a;opacity:0;transform:translateY(30px);transition:all .6s var(--ease)}
+.tag3.on i{opacity:1;transform:none}
+.cell-new{color:var(--acc)!important;animation:pulse .6s}
+.nuke{margin-top:60px;display:flex;flex-direction:column;gap:12px;width:80%}
+</style></head>
+<body><div id="wrap"><div id="stage"></div></div>
+<script src="engine/engine.js"></script><script src="engine/lesson.js"></script><script src="audio/018/subs.js"></script>
+<script>
+const T={name:'товары',head:['название','цена'],rows:ROWS.map(r=>[r[1],r[2]]),grid:'2fr 1.3fr'};
+const setCells=(tb,idx,v)=>rowsOf(tb).forEach((r,i)=>{if(idx.includes(i)){const c=r.children[1]; c.textContent=v; c.classList.add('cell-new')}});
+LESSON({ep:'018', progress:.36,
+  keywords:['ценник','меня','поменя','все','where','молоко','сто'],
+  scenes:[
+    {type:'bridge',id:'b0',min:6,prev:'017',code:"INSERT INTO товары\nVALUES (6, 'чай', 99, 25);\nSELECT COUNT(*) FROM товары;",
+     table:{name:'товары',head:['название'],rows:ROWS.map(r=>[r[1]]).concat([['чай']]),grid:'1fr'},hot:[5],
+     answers:['5','6','7'],right:1,answerText:'6 — пять было, плюс чай'},
+    {type:'custom',id:'h1',min:7,title:'Молоко <em>подорожало</em>',sub:'Было 89 ₽ — стало 95 ₽',
+     html:'<div class="tag3 a" id="tg"><small>молоко</small><b id="tgo">89</b><i>95</i></div>',
+     reset(){$('#tg').classList.remove('on'); $('#tgo').classList.remove('old')},
+     run(t,d){cascade('#h1',t+.2,.4); at(t+d*.5,()=>{$('#tgo').classList.add('old'); $('#tg').classList.add('on'); sfx.ding()})}},
+    {type:'code',id:'m1',min:9,title:'<em>UPDATE</em> = переклеить',sub:'что, на что и где',
+     code:"[[UPDATE]] товары\n[[SET]] цена = 95\nWHERE название = 'молоко';",addAt:.08,table:T,
+     steps:[{at:.62,hot:[0]},{at:.76,fn(tb){setCells(tb,[0],'95'); sfx.ding()}}]},
+    {type:'trap',id:'t1',min:9.5,rule:'Забыл <em>WHERE</em> — поменял <em>всё</em>',
+     bad:'UPDATE товары\nSET цена = 95',why:'→ все товары по 95 ₽. Даже кофе',good:"UPDATE товары SET цена = 95\nWHERE название = 'молоко'"},
+    {type:'code',id:'m2',min:6.5,title:'Без WHERE — <em>беда</em>',code:'UPDATE товары SET цена = 95;',addAt:.08,table:T,
+     steps:[{at:.45,fn(tb){setCells(tb,[0,1,2,3,4],'95'); tb.classList.add('shake'); sfx.err()}}]},
+    {type:'final',id:'f1',min:4.5,lines:['<span class="mono" style="color:var(--sql)">UPDATE … SET</span>','— <em>переклеить</em> ценник'],sub:'И всегда с WHERE'},
+    {type:'task',id:'q1',min:7.5,question:'Сколько ценников поменяется?',code:'UPDATE товары SET цена = 100\nWHERE цена < 100;',table:T,
+     answers:['1','2','3'],next:{num:'019',html:'<em>DELETE</em> —<br>убираем с полки →'}},
+  ]});
+</script></body></html>

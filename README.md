@@ -1,63 +1,98 @@
-# IgPublisher
+# anyone_cancode
 
-Console app (.NET 8, no NuGet packages) that publishes the anyone_cancode SQL lesson Reels to Instagram via the Instagram API (Instagram Login, resumable upload).
+SQL-уроки в формате коротких вертикальных видео: рендер, брендинг и автоматическая публикация
+в **Instagram Reels**, **YouTube Shorts** и **Threads**.
 
-Put `.env` in the project folder. Point it at the `IGRAM` folder with `IGRAM_ROOT` (or keep the project inside `IGRAM`, or next to it). It reads:
-
-- videos: `IGRAM\episodes\out\NNN_*.mp4`
-- captions: `IGRAM\branding\captions.md` (`## #NNN` sections + shared hashtags at the top)
-- settings: `.env` in the project folder (falls back to `IGRAM\.env`)
-
-## .env
+## Структура
 
 ```
-IGRAM_ROOT=C:\Users\mks\Desktop\DEV\IGRAM
-IG_TOKEN=...          # required, Instagram user access token (instagram_business_content_publish)
-IG_USER_ID=...        # optional, looked up via /me if empty
-COVER_BASE_URL=...    # optional, default: this repo's covers/ on raw.githubusercontent.com -> covers/001.jpg
-THUMB_OFFSET_MS=...   # optional, cover frame in ms when COVER_BASE_URL is not set
+program/            C#-публикатор (.NET 8, без NuGet-пакетов)
+  Core/             настройки, подписи, очередь, ffmpeg, HTTP
+  Platforms/        Instagram, YouTube (+ Google OAuth), Threads
+  Commands/         status, add, publish, validate, auth
+branding/
+  covers/NNN.png    обложки 1080×1920 (генерирует make_covers.py)
+  captions/NNN.md   подпись урока; _hashtags.md — общие хэштеги
+videos/             мастер-видео NNN_slug.mp4 (рендерит studio/render.py)
+studio/             всё для производства: страницы уроков, движок, озвучка, музыка, скрипты
+instagram/ youtube/ threads/
+  to_publish/       NNN.mp4 + NNN.jpg — ждут публикации, по возрастанию номера
+  published/        то же после публикации + NNN.json (ссылка, ID, дата)
+.github/workflows/  ci.yml — сборка и проверка, publish.yml — ежедневная публикация
 ```
 
-## Usage
+Очередь — это просто папки: чтобы выпустить ролик заново, верни файлы из `published/` в `to_publish/`;
+чтобы поменять порядок — переименуй.
+
+## Новый урок: от рендера до публикации
 
 ```powershell
-dotnet run -- list                 # episodes, captions, what is already posted
-dotnet run -- next --dry-run       # preview the next post
-dotnet run -- next                 # publish the next unpublished episode
-dotnet run -- episode 005          # publish a specific episode (--force to repost)
-dotnet run -- all --delay-min 60   # publish all remaining, one per N minutes
-dotnet run -- quota                # API publishing quota for the last 24 h
-dotnet run -- check                # test the token on both API hosts
+cd studio
+python make_voice.py               # озвучка (ключи ElevenLabs — в .env в корне)
+python render.py 026_sql_union.html # → videos/026_sql_union.mp4 (звук уже 48 кГц стерео)
+cd ..
+python branding/make_covers.py      # → branding/covers/026.png (урок добавь в список в скрипте)
+# подпись: branding/captions/026.md
+
+dotnet run --project program -- add 026        # кладёт видео и обложку в to_publish всех площадок
+dotnet run --project program -- validate
+git add -A; git commit -m "Урок 026"; git push   # дальше всё делает GitHub Actions
 ```
 
-Covers are `covers/NNN.jpg` in this repo (1080×1920, converted from `IGRAM\branding\covers\NNN.png`). Instagram downloads them by URL, so the repo must stay public. If a cover URL is not reachable, nothing is published (use `--no-cover` to post with a video frame).
-
-Videos are `videos/NNN.mp4` in this repo (audio re-encoded to AAC 48 kHz stereo, video stream untouched). By default Instagram downloads them by URL (`video_url`), so nothing is uploaded from your PC.
-
-With `--local-upload` the local file is sent via rupload instead; then each video goes through ffmpeg (needs `ffmpeg` in PATH or `FFMPEG=` in `.env`): the video stream is copied, audio is re-encoded to AAC 48 kHz stereo, because Instagram rejects the 96 kHz audio of the renders. Originals in `episodes\out` are not touched. `--no-transcode` skips this.
-
-Published episodes are recorded in `IGRAM\episodes\posted.json`, so nothing is posted twice.
-
-## YouTube Shorts
-
-The same episodes go to YouTube as Shorts (title = first caption line + `#Shorts`, description = full caption, category Education, cover from `IGRAM\branding\covers\NNN.png` if the channel allows custom thumbnails).
-
-One-time setup:
-
-1. https://console.cloud.google.com → new project → **APIs & Services → Library** → enable **YouTube Data API v3**.
-2. **OAuth consent screen** → External → fill in the app name and your email → add yourself under **Test users**.
-3. **Credentials → Create credentials → OAuth client ID → Desktop app** → download the JSON, save it next to `.env` as `client_secret.json`.
-4. `dotnet run -- yt auth` — the browser opens, sign in with the channel's Google account.
+## Команды
 
 ```powershell
-dotnet run -- yt next --dry-run    # preview title/description
-dotnet run -- yt next              # upload the next episode not on YouTube yet
-dotnet run -- yt episode 005       # one episode (--force to re-upload)
-dotnet run -- yt all --delay-min 60
-dotnet run -- yt list
+dotnet run --project program -- status
+dotnet run --project program -- add 026-030 [--to instagram,youtube] [--force]
+dotnet run --project program -- publish all --dry-run
+dotnet run --project program -- publish youtube [--episode 012] [--count 3]
+dotnet run --project program -- validate
+dotnet run --project program -- auth youtube
 ```
 
-`.env` (optional): `YT_PRIVACY=public|unlisted|private` (default public).
+`add` перекодирует звук в 48 кГц стерео, если нужно (Instagram не принимает больше 48 кГц), и
+конвертирует обложку в JPEG. Нужен `ffmpeg` в PATH или `FFMPEG=` в `.env`.
 
-Uploaded episodes are recorded in `IGRAM\episodes\youtube_posted.json`. While the OAuth app is in Testing mode, Google expires the sign-in after 7 days — run `yt auth` again then.
-YouTube may lock videos uploaded from unverified API projects as private; the script prints a warning when the returned privacy differs from the requested one.
+Instagram и Threads скачивают видео по ссылке с GitHub (raw), поэтому перед публикацией файлы из
+`to_publish` должны быть запушены. В GitHub Actions это происходит само.
+
+## CI/CD
+
+- **CI** (`ci.yml`) на каждый push и pull request: сборка, `validate` (подписи, обложки, звук), `status`.
+- **Publish** (`publish.yml`):
+  - каждый день в 18:05 по Риге (16:05 UTC) — по одному следующему ролику на каждую площадку;
+  - вручную: *Actions → Publish → Run workflow* — площадка, номер эпизода, количество, dry-run;
+  - опубликованное переносится в `published/` и коммитится ботом;
+  - площадка без секретов пропускается, ошибка одной площадки не мешает другим.
+
+### Секреты (Settings → Secrets and variables → Actions)
+
+| Секрет | Откуда |
+|---|---|
+| `IG_TOKEN` | Meta for Developers → приложение → Instagram API → Generate token |
+| `IG_USER_ID` | там же, число под именем аккаунта |
+| `YT_CLIENT_ID`, `YT_CLIENT_SECRET` | Google Cloud Console → Credentials → OAuth client (Desktop app) |
+| `YT_REFRESH_TOKEN` | `auth youtube` локально → `youtube_token.json` |
+| `THREADS_TOKEN`, `THREADS_USER_ID` | Meta for Developers → Threads API → User Token Generator |
+
+Переменная (не секрет) `YT_PRIVACY`: `public` (по умолчанию), `unlisted` или `private`.
+
+С GitHub CLI из корня репозитория:
+
+```powershell
+gh secret set IG_TOKEN
+gh secret set IG_USER_ID --body 17841412262794686
+$c = (Get-Content client_secret.json | ConvertFrom-Json).installed
+gh secret set YT_CLIENT_ID --body $c.client_id
+gh secret set YT_CLIENT_SECRET --body $c.client_secret
+gh secret set YT_REFRESH_TOKEN --body (Get-Content youtube_token.json | ConvertFrom-Json).refresh_token
+gh secret set THREADS_TOKEN
+```
+
+Важно для YouTube: OAuth-приложение в Google Cloud должно быть в статусе **In production**
+(Google Auth Platform → Audience → Publish app), иначе вход истекает через 7 дней и публикация
+начнёт падать. После перевода выполни `auth youtube` заново и обнови `YT_REFRESH_TOKEN`.
+
+## Локальные файлы (не в git)
+
+`.env` (токены, ключи ElevenLabs), `client_secret.json`, `youtube_token.json`, `studio/out/` (временные записи рендера).

@@ -1,0 +1,179 @@
+/* ═══ anyone_cancode · общий стиль серии (см. SERIES_RULES.md) ═══ */
+:root{
+  --bg:#141824; --card:#1E2433; --line:#2E3548; --text:#E8ECF4; --mute:#7C859C;
+  --acc:#F5C451; --err:#E5484D; --ok:#4FD1C5; --sql:#6CB6FF; --py:#7EE787;
+  --ease:cubic-bezier(.16,1,.3,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#0a0c12;overflow:hidden;font-family:'Manrope',sans-serif;color:var(--text)}
+#wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#stage{width:1080px;height:1920px;position:relative;overflow:hidden;flex:none;
+  background:radial-gradient(ellipse at 50% 35%,#1b2133 0%,var(--bg) 60%,#0f121b 100%)}
+#stage::before{content:"";position:absolute;inset:0;background-image:radial-gradient(#ffffff 1.2px,transparent 1.2px);background-size:36px 36px;opacity:.04}
+#stage::after{content:"";position:absolute;width:900px;height:900px;left:-200px;top:300px;border-radius:50%;
+  background:radial-gradient(circle,rgba(108,182,255,.10),transparent 65%);animation:orb 18s ease-in-out infinite alternate;pointer-events:none}
+@keyframes orb{to{transform:translate(500px,700px)}}
+.mono{font-family:'JetBrains Mono',monospace}
+
+/* постоянные элементы кадра */
+.top{position:absolute;top:120px;left:72px;right:72px;display:flex;justify-content:space-between;align-items:center;z-index:5}
+.logo{display:flex;align-items:center;gap:14px;font:800 30px 'JetBrains Mono'}
+.logo i{width:46px;height:46px;border-radius:12px;background:var(--acc);display:grid;place-items:center;color:var(--bg);font-style:normal;font-size:24px}
+.logo b{color:var(--acc)}
+.ep{font:600 28px 'JetBrains Mono';color:var(--mute);border:1.5px solid var(--line);padding:8px 16px;border-radius:10px}
+.ep span{color:var(--sql)}
+.path{position:absolute;bottom:300px;left:72px;right:72px;z-index:5}
+.path .labels{display:flex;justify-content:space-between;font:600 22px 'JetBrains Mono';color:var(--mute);margin-bottom:14px}
+.path .labels .cur{color:var(--acc)}
+.path .bar{height:6px;background:var(--line);border-radius:6px;position:relative}
+.path .fill{position:absolute;left:0;top:0;height:100%;background:var(--acc);border-radius:6px;box-shadow:0 0 16px var(--acc)}
+.path .dot{position:absolute;top:50%;width:18px;height:18px;margin:-9px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 6px rgba(245,196,81,.2);animation:breath 2s infinite}
+@keyframes breath{50%{box-shadow:0 0 0 12px rgba(245,196,81,.05)}}
+#timer{position:absolute;top:0;left:0;height:6px;background:var(--acc);width:0;z-index:6}
+
+/* субтитры: 2–4 слова, синхронно с голосом */
+#subs{position:absolute;left:60px;right:60px;bottom:372px;height:70px;display:flex;justify-content:center;align-items:center;z-index:6;pointer-events:none}
+#subs .chunk{font:800 46px 'Manrope';color:#fff;text-align:center;white-space:nowrap;
+  text-shadow:0 3px 0 rgba(0,0,0,.35),0 0 30px rgba(10,12,20,.9);animation:subin .22s var(--ease)}
+#subs em{font-style:normal;color:var(--acc)}
+@keyframes subin{from{opacity:0;transform:translateY(12px) scale(.96)}}
+
+/* сцены и плавность */
+.scene{position:absolute;inset:0;padding:300px 72px 440px;display:flex;flex-direction:column;align-items:center;
+  opacity:0;pointer-events:none;transform:scale(1.04);filter:blur(14px);
+  transition:opacity 1s var(--ease),transform 2.4s var(--ease),filter 1s var(--ease)}
+.scene.on{opacity:1;transform:none;filter:none}
+.scene>*{flex-shrink:0}   /* элементы не сжимаются и не обрезаются */
+.a{opacity:0;transform:translateY(40px);filter:blur(10px);transition:opacity 1.1s var(--ease),transform 1.3s var(--ease),filter 1.1s var(--ease)}
+.a.show{opacity:1;transform:none;filter:none}
+.fade{opacity:0;transition:opacity .9s var(--ease)} .fade.show{opacity:1}
+.gone{opacity:0!important}
+.float{animation:float 6s ease-in-out infinite}
+@keyframes float{50%{translate:0 -12px}}
+.pulse{animation:pulse .6s var(--ease)}
+@keyframes pulse{50%{transform:scale(1.06)}}
+@keyframes shake{20%,60%{transform:translateX(-4px)}40%,80%{transform:translateX(4px)}}
+.shake{animation:shake .4s}
+
+/* типографика */
+h1{font:800 66px 'JetBrains Mono';letter-spacing:.06em;text-transform:uppercase;text-align:center;line-height:1.15}
+h1 em{font-style:normal;color:var(--acc)}
+.uline{height:4px;width:0;background:var(--acc);margin:28px auto 22px;border-radius:2px;transition:width .7s var(--ease)}
+.show .uline,.uline.show{width:140px}
+.sub{font:500 30px 'Manrope';color:var(--mute);text-align:center}
+.big{font:800 60px 'Manrope';text-align:center;line-height:1.2}
+.big em,.cap em{font-style:normal;color:var(--acc)}
+.cap{font:700 40px 'Manrope';text-align:center;line-height:1.3}
+.r{color:var(--err)}
+
+/* таблица */
+.tcard{margin-top:60px;width:100%;background:var(--card);border:1.5px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 30px 70px rgba(0,0,0,.45)}
+.tcard .tname{padding:20px 28px;font:600 26px 'JetBrains Mono';color:var(--sql);border-bottom:1.5px solid var(--line);display:flex;gap:12px;align-items:center}
+.tcard .tname::before{content:"";width:14px;height:14px;border-radius:4px;background:var(--sql)}
+.row{display:grid;grid-template-columns:.7fr 2fr 1.3fr 1.4fr;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row>div{padding:20px 24px;font:500 32px 'JetBrains Mono';transition:opacity .5s,color .5s,background .5s}
+.row.head>div{font:600 24px 'JetBrains Mono';color:var(--mute);text-transform:uppercase;background:#192030}
+/* компактная таблица, когда в кадре несколько блоков */
+.mini{margin-top:24px}
+.mini .tname{padding:12px 24px;font-size:22px}
+.mini .row>div{padding:9px 24px;font-size:28px}
+.mini .row.head>div{font-size:20px}
+.res{margin-top:40px;width:70%;opacity:0;transform:translateY(40px) scale(.95);transition:all .7s var(--ease);border-color:var(--acc)}
+.res.show{opacity:1;transform:none}
+.res .row{grid-template-columns:2fr 1.3fr}
+.res .tname{color:var(--acc)} .res .tname::before{background:var(--acc)}
+
+/* код */
+.code{margin-top:60px;width:100%;background:#0f131d;border:1.5px solid var(--line);border-radius:18px;padding:36px 40px;
+  font:600 44px/1.5 'JetBrains Mono';min-height:200px;position:relative}
+.code .dots{display:flex;gap:10px;margin-bottom:22px}
+.code .dots i{width:14px;height:14px;border-radius:50%;background:var(--line)}
+.kw{color:var(--sql)} .id{color:var(--text)} .tb{color:var(--ok)} .st{color:var(--err)} .str{color:#E8A87C}
+.old{opacity:.45} .new{color:var(--acc)}
+.cursor{display:inline-block;width:22px;height:46px;background:var(--acc);vertical-align:-8px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.code.err{border-color:var(--err);animation:shake .4s}
+.code.good{border-color:var(--acc);box-shadow:0 0 40px rgba(245,196,81,.18)}
+.mark{position:absolute;right:30px;top:26px;font:800 54px 'Manrope'}
+
+/* финал: задача и анонс */
+.answer{margin-top:50px;display:flex;gap:22px}
+.answer div{width:130px;height:130px;border-radius:20px;background:var(--card);border:1.5px solid var(--line);display:grid;place-items:center;font:800 60px 'JetBrains Mono';transition:all .6s var(--ease)}
+.answer div.right{border-color:var(--acc);color:var(--acc);box-shadow:0 0 40px rgba(245,196,81,.3);transform:scale(1.1)}
+.answer div.wrong{opacity:.25}
+.next{margin-top:80px;width:100%;border:1.5px dashed var(--acc);border-radius:18px;padding:34px;text-align:center}
+.next .t{font:600 24px 'JetBrains Mono';color:var(--mute);margin-bottom:12px}
+.next .v{font:800 40px 'Manrope'} .next em{font-style:normal;color:var(--acc)}
+
+/* ── постоянный персонаж: охранник WHERE на выходе со склада ── */
+.gate{margin-top:40px;width:100%;height:760px;position:relative;border-radius:22px;background:linear-gradient(180deg,#1b2131,#171c29);border:1.5px solid var(--line);overflow:hidden}
+.belt{position:absolute;left:0;right:0;bottom:120px;height:14px;background:repeating-linear-gradient(90deg,#3a4560 0 40px,#2e3750 40px 80px);animation:belt 1s linear infinite}
+@keyframes belt{to{background-position:80px 0}}
+.hole{position:absolute;bottom:106px;width:190px;height:42px;background:#0c0f17;border-radius:8px;box-shadow:inset 0 8px 16px rgba(0,0,0,.8)}
+.guard{position:absolute;bottom:134px;width:170px;height:330px}
+.guard .head{position:absolute;left:47px;top:40px;width:76px;height:76px;border-radius:50%;background:#e0b48a}
+.guard .cap{position:absolute;left:38px;top:18px;width:94px;height:40px;background:#1d2a48;border-radius:40px 40px 6px 6px}
+.guard .cap::after{content:"";position:absolute;left:38px;top:10px;width:18px;height:18px;border-radius:4px;background:var(--acc)}
+.guard .body{position:absolute;left:25px;top:118px;width:120px;height:212px;background:#2b3a5c;border-radius:30px 30px 8px 8px}
+.guard .body::after{content:attr(data-t);position:absolute;left:0;right:0;top:46px;text-align:center;font:800 22px 'JetBrains Mono';color:var(--acc)}
+.guard .arm{position:absolute;left:-28px;top:132px;width:90px;height:26px;background:#2b3a5c;border-radius:14px;transform-origin:85% 50%;transition:transform .35s var(--ease)}
+.guard.stop .arm{transform:rotate(18deg)}
+.guard.go .arm{transform:rotate(-38deg)}
+.rule{position:absolute;top:40px;text-align:center;background:#0f131d;border:2px solid var(--acc);border-radius:16px;padding:16px 18px;font:800 32px 'JetBrains Mono';color:var(--acc);transition:box-shadow .3s}
+.rule.flash{box-shadow:0 0 40px rgba(245,196,81,.55)}
+.pkg{position:absolute;left:0;bottom:134px;width:170px;height:140px;border-radius:12px;background:linear-gradient(180deg,#d9a55b,#b98541);
+  transform:translateX(-220px);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;
+  box-shadow:inset 0 -10px 0 rgba(0,0,0,.15);transition:transform .7s cubic-bezier(.45,0,.2,1),opacity .4s,box-shadow .3s}
+.pkg b{font:800 28px 'Manrope';color:#3b2a14} .pkg span{font:800 24px 'JetBrains Mono';color:#3b2a14;background:#f6e7c6;border-radius:8px;padding:1px 10px}
+.pkg.ok{box-shadow:0 0 0 4px var(--acc),0 0 30px rgba(245,196,81,.6)}
+.pkg.no{box-shadow:0 0 0 4px var(--err),0 0 30px rgba(229,72,77,.6)}
+
+/* схлопывание строк, не прошедших условие */
+.tcard .row{max-height:110px;overflow:hidden;transition:max-height .6s var(--ease),opacity .5s,background .4s}
+.row.cut{background:rgba(229,72,77,.14)} .row.cut>div{color:var(--err)}
+.row.collapse{max-height:0;opacity:0;border-bottom-width:0}
+.row.keep>div{color:var(--acc)}
+.row.hot{background:rgba(245,196,81,.1)} .row.hot>div{color:var(--acc)}
+
+/* ── блоки конструктора урока ── */
+.new .kw,.new .tb,.new .id,.new .str{color:var(--acc)}
+.null{color:var(--mute);font-style:italic}
+.msg{margin-top:50px;align-self:flex-start;max-width:90%;background:var(--card);border:1.5px solid var(--line);border-radius:26px 26px 26px 6px;padding:26px 32px;display:flex;gap:20px;align-items:center}
+.msg .ava{flex:none;width:72px;height:72px;border-radius:50%;background:#2b3a5c;display:grid;place-items:center}
+.msg b{display:block;font:600 22px 'JetBrains Mono';color:var(--mute);margin-bottom:6px}
+.msg span{font:700 34px 'Manrope';line-height:1.3} .msg em{font-style:normal;color:var(--acc)}
+.conds{margin-top:60px;display:flex;align-items:center;gap:24px;flex-wrap:wrap;justify-content:center}
+.chip{background:#0f131d;border:2px solid var(--acc);border-radius:18px;padding:24px 28px;text-align:center}
+.chip b{display:block;font:800 36px 'JetBrains Mono';color:var(--acc)} .chip span{font:600 24px 'Manrope';color:var(--mute)}
+.plus{font:800 60px 'JetBrains Mono';color:var(--mute)}
+.why{margin-top:18px;font:700 32px 'JetBrains Mono';color:var(--err);opacity:0;transition:opacity .5s;text-align:center}
+.why.show{opacity:1}
+.answer div{width:auto;min-width:100px;height:100px;padding:0 26px;font-size:44px}
+.resbox{margin-top:30px;background:#0f131d;border:2px solid var(--acc);border-radius:18px;padding:24px 40px;font:800 52px 'JetBrains Mono';color:var(--acc);text-align:center;box-shadow:0 0 40px rgba(245,196,81,.2)}
+.resbox small{display:block;font:600 24px 'Manrope';color:var(--mute);margin-bottom:6px}
+
+/* полка с коробками-ценниками */
+.shelfrow{margin-top:80px;width:100%;display:flex;gap:18px;justify-content:center;padding-bottom:26px;position:relative}
+.shelfrow::after{content:"";position:absolute;left:-10px;right:-10px;bottom:0;height:18px;background:#3a4560;border-radius:4px;box-shadow:0 8px 0 #262e42}
+.bx2{width:160px;height:190px;border-radius:12px;background:linear-gradient(180deg,#d9a55b,#b98541);display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding-bottom:16px;gap:8px;
+  box-shadow:inset 0 -10px 0 rgba(0,0,0,.15);transition:opacity .6s,filter .6s,translate .6s var(--ease),box-shadow .4s}
+.bx2 b{font:800 26px 'Manrope';color:#3b2a14}
+.bx2 span{font:800 26px 'JetBrains Mono';color:#3b2a14;background:#f6e7c6;border-radius:8px;padding:2px 10px;transition:background .4s}
+.bx2.lit span{background:var(--acc)}
+.bx2.out{opacity:.25;filter:grayscale(1);translate:0 40px}
+.bx2.on{box-shadow:0 0 0 4px var(--acc),0 0 30px rgba(245,196,81,.5)}
+.arrow{margin-top:40px;font:800 34px 'JetBrains Mono';color:var(--acc);opacity:0;transition:opacity .6s}
+.arrow.show{opacity:1}
+/* карточки-теги (города, имена) */
+.tags{margin-top:70px;display:flex;flex-direction:column;gap:18px;width:70%}
+.tag2{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:22px 30px;font:700 38px 'Manrope';transition:transform .8s cubic-bezier(.65,0,.35,1),opacity .6s,max-height .6s,padding .6s,margin .6s,border-color .4s;max-height:120px;overflow:hidden}
+.tag2.hot{border-color:var(--acc);color:var(--acc)}
+.tag2.dim{opacity:.25}
+.tag2.gone2{opacity:0;max-height:0;padding:0 30px;margin-top:-18px;border-width:0}
+
+/* управление в браузере */
+#ctrl{position:fixed;bottom:18px;right:18px;z-index:10;display:flex;gap:8px}
+#ctrl button{background:#1E2433;color:#E8ECF4;border:1px solid #2E3548;border-radius:8px;padding:8px 14px;font:600 14px 'JetBrains Mono';cursor:pointer}
+#start{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(10,12,18,.85);cursor:pointer}
+#start div{font:800 28px 'JetBrains Mono';color:#F5C451;border:2px solid #F5C451;padding:22px 36px;border-radius:14px}

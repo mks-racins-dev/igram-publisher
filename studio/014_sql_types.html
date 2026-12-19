@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><title>#014 · SQL · Типы данных</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="engine/engine.css">
+<style>
+.labels3{margin-top:70px;width:100%;display:flex;flex-direction:column;gap:24px}
+.lb{display:flex;align-items:center;gap:26px;background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:24px 30px}
+.lb .ic{flex:none;width:90px;height:90px;border-radius:18px;display:grid;place-items:center;font:800 40px 'JetBrains Mono';color:var(--bg)}
+.lb b{display:block;font:800 40px 'JetBrains Mono';color:var(--sql)} .lb span{font:600 30px 'Manrope';color:var(--mute)}
+.val{margin-top:50px;width:100%;display:flex;flex-direction:column;gap:18px}
+.vr{display:grid;grid-template-columns:1.2fr 1.4fr .5fr;align-items:center;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:22px 28px;font:700 34px 'JetBrains Mono';transition:all .5s}
+.vr i{font-style:normal;color:var(--mute);font-size:26px} .vr em{font-style:normal;font-size:44px;text-align:right;opacity:0;transition:opacity .4s}
+.vr.ok{border-color:var(--acc)} .vr.ok em{opacity:1;color:var(--acc)}
+.vr.no{border-color:var(--err);animation:shake .4s} .vr.no em{opacity:1;color:var(--err)} .vr.no span{color:var(--err)}
+</style></head>
+<body><div id="wrap"><div id="stage"></div></div>
+<script src="engine/engine.js"></script><script src="engine/lesson.js"></script><script src="audio/014/subs.js"></script>
+<script>
+const TY=[['123','#6CB6FF','INTEGER','целое число'],['Аб','#4FD1C5','TEXT','текст'],['📅','#F5C451','DATE','дата']];
+const VR=[['название','«молоко»','TEXT',true],['цена','«сто»','INTEGER',false],['поступил','2025-12-01','DATE',true]];
+LESSON({ep:'014', progress:.28,
+  keywords:['тип','формат','число','текст','дат','наклейк','телефон'],
+  scenes:[
+    {type:'bridge',id:'b0',min:6,prev:'013',code:'SELECT покупатель_id, COUNT(*)\nFROM чеки GROUP BY покупатель_id\nHAVING COUNT(*) > 1;',
+     table:{name:'чеки',head:['id','покупатель_id'],rows:DB.чеки.rows.map(r=>[r[0],r[1]]),grid:'.8fr 2fr'},hot:[0,2],
+     answers:['0','1','2'],right:1,answerText:'1 строка — покупатель №1'},
+    {type:'boss',id:'h1',min:6,title:'База <em>ругается</em>',text:'Новый кассир записал цену<br>словом <em>«сто»</em>, а дату — <em>«вчера»</em>',
+     html:'<div class="why show a" style="margin-top:90px;font-size:38px">✕ ошибка: неверный формат</div>'},
+    {type:'custom',id:'g1',min:7.5,title:'Тип = формат<br><em>наклейки</em>',sub:'У каждого столбца свой',
+     html:'<div class="labels3">'+TY.map(t=>`<div class="lb a"><div class="ic" style="background:${t[1]}">${t[0]==='📅'?'<svg width="46" height="46" viewBox="0 0 46 46"><rect x="5" y="9" width="36" height="32" rx="6" fill="none" stroke="#141824" stroke-width="5"/><path d="M5 19h36M14 4v10M32 4v10" stroke="#141824" stroke-width="5"/></svg>':t[0]}</div><div><b>${t[2]}</b><span>${t[3]}</span></div></div>`).join('')+'</div>',
+     run(t,d){cascade('#g1',t+.2,d*.15)}},
+    {type:'code',id:'m1',min:7,title:'Тип задают <em>заранее</em>',sub:'когда создают таблицу',
+     code:'CREATE TABLE товары (\n  название [[TEXT]],\n  цена [[INTEGER]],\n  поступил [[DATE]]\n);',addAt:.1},
+    {type:'custom',id:'m2',min:7,title:'База <em>проверяет</em>',sub:'каждое значение',
+     html:'<div class="val">'+VR.map(v=>`<div class="vr a"><i>${v[0]}</i><span>${v[1]}</span><em>${v[3]?'✓':'✕'}</em></div>`).join('')+'</div>',
+     reset(){$$('#m2 .vr').forEach(e=>e.classList.remove('ok','no'))},
+     run(t,d){cascade('#m2',t+.2,.3); $$('#m2 .vr').forEach((e,i)=>at(t+d*(.3+i*.2),()=>{e.classList.add(VR[i][3]?'ok':'no'); VR[i][3]?sfx.pop():sfx.err()}))}},
+    {type:'trap',id:'t1',min:9,rule:'Числа храни <em>как числа</em>',
+     bad:'CREATE TABLE чеки (\n  сумма TEXT\n)',why:"→ сортировка: '1210' раньше '89'",good:'CREATE TABLE чеки (\n  сумма INTEGER\n)'},
+    {type:'final',id:'f1',min:4.5,lines:['<span class="mono" style="color:var(--sql)">INTEGER</span> — число','<span class="mono" style="color:var(--ok)">TEXT</span> — текст','<span class="mono" style="color:var(--acc)">DATE</span> — дата'],sub:'Тип решает, что можно записать и как сортировать'},
+    {type:'task',id:'q1',min:7.5,question:'Какой тип нужен для телефона?',code:"-- телефон: '+7 901 000-00-01'",
+     table:{name:'покупатели',head:['имя','телефон'],rows:DB.покупатели.rows.map(r=>[r[1],r[3]]),grid:'1.4fr 2fr'},
+     answers:['INTEGER','TEXT','DATE'],next:{num:'015',html:'<em>Виды баз данных</em> —<br>SQL и NoSQL →'}},
+  ]});
+</script></body></html>

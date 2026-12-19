@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><title>#016 · SQL · PRIMARY KEY</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="engine/engine.css">
+<style>
+.twins{margin-top:70px;width:100%;display:flex;gap:24px;justify-content:center}
+.twin{width:420px;background:var(--card);border:1.5px solid var(--line);border-radius:22px;padding:30px;text-align:center;transition:all .5s}
+.twin svg{display:block;margin:0 auto 14px}
+.twin b{display:block;font:800 40px 'Manrope'} .twin span{font:600 28px 'Manrope';color:var(--mute)}
+.twin .pid{display:inline-block;margin-top:16px;font:800 36px 'JetBrains Mono';color:var(--bg);background:var(--acc);border-radius:12px;padding:6px 20px;opacity:0;transform:scale(.6);transition:all .5s var(--ease)}
+.twins.on .pid{opacity:1;transform:none}
+.rules3{margin-top:60px;width:100%;display:flex;flex-direction:column;gap:22px}
+.rules3 div{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:26px 30px;font:700 36px 'Manrope'}
+.rules3 b{color:var(--acc);font-family:'JetBrains Mono';margin-right:14px}
+</style></head>
+<body><div id="wrap"><div id="stage"></div></div>
+<script src="engine/engine.js"></script><script src="engine/lesson.js"></script><script src="audio/016/subs.js"></script>
+<script>
+const P=`<svg width="110" height="110" viewBox="0 0 110 110"><circle cx="55" cy="40" r="22" fill="#6CB6FF"/><path d="M15 105c4-26 20-38 40-38s36 12 40 38" fill="#6CB6FF"/></svg>`;
+const PT={name:'покупатели',head:['id','имя','город'],rows:DB.покупатели.rows.map(r=>[r[0],r[1],r[2]]),grid:'.7fr 1.5fr 1.5fr'};
+LESSON({ep:'016', progress:.32,
+  keywords:['ключ','паспорт','уникальн','повтор','одинаков','id','пуст'],
+  scenes:[
+    {type:'bridge',id:'b0',min:6,prev:'015',code:'-- у каждого чека: id, дата,\n-- покупатель_id, сумма',
+     table:{name:'чеки',head:['id','покупатель_id','сумма'],rows:DB.чеки.rows.map(r=>[r[0],r[1],r[3]]),grid:'.7fr 1.8fr 1.4fr'},hot:[],
+     answers:['SQL','NoSQL'],right:0,answerText:'SQL — поля у всех чеков одинаковые'},
+    {type:'custom',id:'h1',min:7.5,title:'Две <em>Ани</em>',sub:'Обе из Москвы. Чей это чек?',
+     html:'<div class="twins" id="tw"><div class="twin a">'+P+'<b>Аня</b><span>Москва</span><br><span class="pid">id 1</span></div><div class="twin a">'+P+'<b>Аня</b><span>Москва</span><br><span class="pid">id 6</span></div></div>',
+     reset(){$('#tw').classList.remove('on')},
+     run(t,d){cascade('#h1',t+.2,.4); at(t+d*.6,()=>{$('#tw').classList.add('on'); sfx.ding()})}},
+    {type:'custom',id:'g1',min:7,title:'<em>PRIMARY KEY</em><br>= паспорт строки',
+     html:'<div class="rules3"><div class="a"><b>1</b>у каждой строки свой</div><div class="a"><b>2</b>никогда не повторяется</div><div class="a"><b>3</b>не бывает пустым</div></div>',
+     run(t,d){cascade('#g1',t+.2,d*.18)}},
+    {type:'code',id:'m1',min:7,title:'Ставим <em>ключ</em>',sub:'когда создаём таблицу',
+     code:'CREATE TABLE покупатели (\n  id INTEGER [[PRIMARY KEY]],\n  имя TEXT,\n  город TEXT\n);',addAt:.1},
+    {type:'code',id:'m2',min:6.5,title:'Найти <em>ровно одного</em>',code:'SELECT * FROM покупатели\nWHERE [[id = 3]];',addAt:.1,table:PT,
+     steps:[{at:.55,keep:[2]}]},
+    {type:'trap',id:'t1',min:9,rule:'Ключ — не <em>имя</em> и не телефон',
+     bad:'имя TEXT PRIMARY KEY',why:'→ вторую Аню уже не записать',good:'id INTEGER PRIMARY KEY'},
+    {type:'final',id:'f1',min:4.5,lines:['<span class="mono" style="color:var(--sql)">PRIMARY KEY</span>','— <em>паспорт</em> строки'],sub:'Свой, не повторяется, не пустой'},
+    {type:'task',id:'q1',min:7.5,question:'Что может быть ключом?',code:'-- какой столбец никогда\n-- не повторится?',table:{name:'покупатели',head:['id','имя','город','телефон'],rows:DB.покупатели.rows,grid:'.6fr 1.2fr 1.3fr 1.5fr'},
+     answers:['имя','id','город'],next:{num:'017',html:'<em>INSERT</em> —<br>кладём новый товар →'}},
+  ]});
+</script></body></html>

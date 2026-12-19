@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><title>#012 · SQL · GROUP BY</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="engine/engine.css">
+<style>
+.rcpts{margin-top:50px;display:flex;gap:14px;justify-content:center;width:100%}
+.rc{background:#f3ead2;color:#3b2a14;border-radius:8px;padding:12px 16px;font:800 28px 'JetBrains Mono';text-align:center;transition:transform 1s cubic-bezier(.65,0,.35,1)}
+.rc small{display:block;font:700 20px 'Manrope';color:#8a7445}
+.baskets{margin-top:260px;display:flex;gap:22px;justify-content:center;width:100%}
+.bk{width:200px;height:170px;border:4px solid #5a6a90;border-top:none;border-radius:0 0 30px 30px;position:relative;background:linear-gradient(0deg,rgba(90,106,144,.25),transparent)}
+.bk b{position:absolute;left:0;right:0;bottom:-58px;text-align:center;font:800 26px 'JetBrains Mono';color:var(--mute)}
+.bk span{position:absolute;left:0;right:0;top:-70px;text-align:center;font:800 32px 'JetBrains Mono';color:var(--acc);opacity:0;transition:opacity .5s}
+.bk.done span{opacity:1} .bk.done{border-color:var(--acc)}
+.grp{display:grid;grid-template-columns:1fr 1fr;gap:6px 30px;font:700 34px 'JetBrains Mono';text-align:left;margin-top:8px}
+</style></head>
+<body><div id="wrap"><div id="stage"></div></div>
+<script src="engine/engine.js"></script><script src="engine/lesson.js"></script><script src="audio/012/subs.js"></script>
+<script>
+const CH=DB.чеки.rows, IDS=[1,2,3,5], TOT={1:'1 630',2:'164',3:'89',5:'349'};
+LESSON({ep:'012', progress:.24,
+  keywords:['корзин','групп','каждый','каждую','покупател','сумм','дата'],
+  scenes:[
+    {type:'bridge',id:'b0',min:6,prev:'011',code:'SELECT MAX(цена) FROM товары\nWHERE цена < 300;',
+     table:{name:'товары',head:['название','цена'],rows:ROWS.map(r=>[r[1],r[2]]),grid:'2fr 1.3fr'},hot:[3],
+     answers:['89','210','349'],right:1,answerText:'210 — сыр'},
+    {type:'boss',id:'h1',min:6.5,title:'А <em>каждый</em>?',text:'Сколько потратил<br><em>каждый</em> покупатель?',
+     html:plainTable('чеки',['покупатель_id','сумма'],CH.map(r=>[r[1],r[3]+' ₽']),'1.6fr 1.6fr')},
+    {type:'custom',id:'g1',min:9,title:'<em>GROUP BY</em><br>= корзины',sub:'Чеки одного покупателя — в одну корзину',
+     html:'<div class="rcpts a" id="rcs"></div><div class="baskets a" id="bks"></div>',
+     reset(){$('#rcs').innerHTML=CH.map(r=>`<div class="rc" data-c="${r[1]}"><small>№${r[1]}</small>${r[3]}</div>`).join('');
+       $('#bks').innerHTML=IDS.map(i=>`<div class="bk" data-c="${i}"><span>${TOT[i]}</span><b>покупатель ${i}</b></div>`).join('')},
+     run(t,d){cascade('#g1',t+.2,.4);
+       at(t+d*.38,()=>{const S=stage.getBoundingClientRect().width/1080, fill={};
+         $$('#rcs .rc').forEach((e,i)=>later(i*220,()=>{const b=$(`#bks .bk[data-c="${e.dataset.c}"]`).getBoundingClientRect(), r=e.getBoundingClientRect(), k=fill[e.dataset.c]=(fill[e.dataset.c]||0)+1;
+           e.style.transform=`translate(${(b.left+b.width/2-r.left-r.width/2)/S}px,${(b.bottom-r.bottom)/S-14-(k-1)*58}px)`; sfx.pop()}))});
+       at(t+d*.72,()=>{$$('#bks .bk').forEach(b=>b.classList.add('done')); sfx.ding()})}},
+    {type:'code',id:'m1',min:8,title:'Пишем <em>GROUP BY</em>',sub:'и агрегат для каждой группы',
+     code:'SELECT покупатель_id, [[SUM(сумма)]]\nFROM чеки\n[[GROUP BY покупатель_id]];',addAt:.08,
+     table:{name:'чеки',head:['покупатель_id','сумма'],rows:CH.map(r=>[r[1],r[3]]),grid:'1.6fr 1.6fr'},
+     result:'<small>результат · 4 группы</small><div class="grp"><span>1 →</span><span>1 630</span><span>2 →</span><span>164</span><span>3 →</span><span>89</span><span>5 →</span><span>349</span></div>',
+     steps:[{at:.45,sort:[0,2,4,1,3]},{at:.55,hot:[0,2]},{at:.72,result:true}]},
+    {type:'trap',id:'t1',min:9,rule:'В SELECT — только <em>то, по чему</em><br>группируешь, или агрегат',
+     bad:'SELECT покупатель_id, дата, SUM(сумма)\nFROM чеки GROUP BY покупатель_id',why:'→ ошибка: в корзине две разные даты',
+     good:'SELECT покупатель_id, SUM(сумма)\nFROM чеки GROUP BY покупатель_id'},
+    {type:'final',id:'f1',min:4.5,lines:['<span class="mono" style="color:var(--sql)">GROUP BY</span><br>— <em>по корзинам</em>'],sub:'Разложить строки на группы и посчитать каждую'},
+    {type:'task',id:'q1',min:7.5,code:'SELECT покупатель_id, COUNT(*)\nFROM чеки\nGROUP BY покупатель_id;',
+     table:{name:'чеки',head:['id','покупатель_id'],rows:CH.map(r=>[r[0],r[1]]),grid:'.8fr 2fr'},
+     answers:['3','4','5'],next:{num:'013',html:'<em>HAVING</em> —<br>охранник для корзин →'}},
+  ]});
+</script></body></html>

@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>#002 · SQL · WHERE</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="engine/engine.css">
+<style>
+/* мостик */
+.badge{font:600 26px 'JetBrains Mono';color:var(--mute);border:1.5px solid var(--line);border-radius:999px;padding:10px 22px;margin-top:10px}
+/* крючок: просьба начальника + бесконечный список */
+.msg{margin-top:50px;align-self:flex-start;max-width:86%;background:var(--card);border:1.5px solid var(--line);border-radius:26px 26px 26px 6px;padding:26px 32px;display:flex;gap:20px;align-items:center}
+.msg .ava{flex:none;width:72px;height:72px;border-radius:50%;background:#2b3a5c;display:grid;place-items:center;font-size:40px}
+.msg b{display:block;font:600 22px 'JetBrains Mono';color:var(--mute);margin-bottom:6px}
+.msg span{font:700 36px 'Manrope'} .msg em{font-style:normal;color:var(--acc)}
+.long{margin-top:40px;width:100%;height:520px;overflow:hidden;position:relative}
+.long::after{content:"";position:absolute;left:0;right:0;bottom:0;height:160px;background:linear-gradient(transparent,var(--bg))}
+.long .tcard{margin:0}
+.long .list.scroll{animation:lscroll .28s linear infinite}
+@keyframes lscroll{to{transform:translateY(-73px)}}
+.long.tired{animation:shake .5s}
+/* охранник на выходе со склада */
+.gate{margin-top:40px;width:100%;height:760px;position:relative;border-radius:22px;background:linear-gradient(180deg,#1b2131,#171c29);border:1.5px solid var(--line);overflow:hidden}
+.belt{position:absolute;left:0;right:0;bottom:120px;height:14px;background:repeating-linear-gradient(90deg,#3a4560 0 40px,#2e3750 40px 80px);animation:belt 1s linear infinite}
+@keyframes belt{to{background-position:80px 0}}
+.door{position:absolute;left:520px;bottom:134px;width:30px;height:430px;background:#2a3245;border-radius:6px 6px 0 0}
+.door::after{content:"ВЫХОД";position:absolute;left:44px;top:0;font:600 22px 'JetBrains Mono';color:var(--mute);writing-mode:vertical-rl}
+.hole{position:absolute;left:300px;bottom:106px;width:190px;height:42px;background:#0c0f17;border-radius:8px;box-shadow:inset 0 8px 16px rgba(0,0,0,.8)}
+.guard{position:absolute;left:560px;bottom:134px;width:170px;height:330px}
+.guard .head{position:absolute;left:47px;top:40px;width:76px;height:76px;border-radius:50%;background:#e0b48a}
+.guard .cap{position:absolute;left:38px;top:18px;width:94px;height:40px;background:#1d2a48;border-radius:40px 40px 6px 6px}
+.guard .cap::after{content:"";position:absolute;left:38px;top:10px;width:18px;height:18px;border-radius:4px;background:var(--acc)}
+.guard .body{position:absolute;left:25px;top:118px;width:120px;height:212px;background:#2b3a5c;border-radius:30px 30px 8px 8px}
+.guard .body::after{content:"WHERE";position:absolute;left:0;right:0;top:46px;text-align:center;font:800 22px 'JetBrains Mono';color:var(--acc)}
+.guard .arm{position:absolute;left:-28px;top:132px;width:90px;height:26px;background:#2b3a5c;border-radius:14px;transform-origin:85% 50%;transition:transform .35s var(--ease)}
+.guard.stop .arm{transform:rotate(18deg)}
+.guard.go .arm{transform:rotate(-38deg)}
+.rule{position:absolute;left:470px;top:40px;width:330px;text-align:center;background:#0f131d;border:2px solid var(--acc);border-radius:16px;padding:18px;font:800 38px 'JetBrains Mono';color:var(--acc);transition:box-shadow .3s}
+.rule.flash{box-shadow:0 0 40px rgba(245,196,81,.55)}
+.pkg{position:absolute;left:0;bottom:134px;width:170px;height:130px;border-radius:12px;background:linear-gradient(180deg,#d9a55b,#b98541);
+  transform:translateX(-220px);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;
+  box-shadow:inset 0 -10px 0 rgba(0,0,0,.15);transition:transform .7s cubic-bezier(.45,0,.2,1),opacity .4s,box-shadow .3s}
+.pkg b{font:800 28px 'Manrope';color:#3b2a14} .pkg span{font:800 28px 'JetBrains Mono';color:#3b2a14;background:#f6e7c6;border-radius:8px;padding:2px 10px}
+.pkg.ok{box-shadow:0 0 0 4px var(--acc),0 0 30px rgba(245,196,81,.6)}
+.pkg.no{box-shadow:0 0 0 4px var(--err),0 0 30px rgba(229,72,77,.6)}
+.passed{position:absolute;right:30px;bottom:300px;font:700 28px 'Manrope';color:var(--acc);text-align:right}
+/* механика: строки уходят */
+.tcard .row{max-height:110px;overflow:hidden;transition:max-height .6s var(--ease),opacity .5s,background .4s}
+.row.cut{background:rgba(229,72,77,.14)} .row.cut>div{color:var(--err)}
+.row.collapse{max-height:0;opacity:0;border-bottom-width:0}
+.row.keep>div{color:var(--acc)}
+.tw .row{grid-template-columns:2fr 1.3fr}
+/* задача: компактная таблица с данными для решения */
+.answer div{width:100px;height:100px;font-size:48px}
+/* ловушка */
+.why{margin-top:22px;font:600 28px 'JetBrains Mono';color:var(--err);opacity:0;transition:opacity .5s}
+.why.show{opacity:1}
+</style>
+</head>
+<body>
+<div id="wrap"><div id="stage">
+
+  <!-- 0. МОСТИК: ответ на задачу #001 -->
+  <section class="scene" id="b0">
+    <div class="a"><h1>В прошлый <em>раз</em></h1><div class="uline"></div><div class="sub">Задача дня · урок #001</div></div>
+    <div class="code a"><div class="dots"><i></i><i></i><i></i></div>
+      <span class="kw">SELECT</span> <span class="id">название, остаток</span><br><span class="kw">FROM</span> <span class="tb">товары</span>;</div>
+    <div class="answer a" id="ans0"><div>1</div><div>2</div><div>4</div></div>
+    <div class="cap fade" id="ans0cap" style="margin-top:40px">Ответ: <em>2 столбца</em> ✓</div>
+  </section>
+
+  <!-- 1. КРЮЧОК: нужно не всё -->
+  <section class="scene" id="h1">
+    <div class="a"><h1>Только <em>дешёвые</em>?</h1><div class="uline"></div></div>
+    <div class="msg a"><div class="ava"><svg width="44" height="44" viewBox="0 0 44 44"><circle cx="22" cy="15" r="9" fill="#e0b48a"/><path d="M6 42c2-10 9-15 16-15s14 5 16 15z" fill="#4a5a80"/><path d="M22 27l-3 5 3 10 3-10z" fill="#F5C451"/></svg></div><div><b>Начальник</b><span>Покажи все товары <em>дешевле 100 ₽</em></span></div></div>
+    <div class="long a" id="long"><div class="tcard"><div class="tname">товары · <span id="cnt" style="color:var(--text)">0</span> строк</div><div class="list" id="list"></div></div></div>
+    <div class="cap fade" id="h1cap" style="margin-top:20px">Листать руками? <span class="r">Нет уж.</span></div>
+  </section>
+
+  <!-- 2. МЕТАФОРА: охранник -->
+  <section class="scene" id="g1">
+    <div class="a"><h1><em>WHERE</em><br>= охранник</h1><div class="uline"></div></div>
+    <div class="gate a" id="gate">
+      <div class="belt"></div><div class="hole"></div><div class="door"></div>
+      <div class="rule" id="rule">цена &lt; 100</div>
+      <div class="guard" id="guard"><div class="arm"></div><div class="body"></div><div class="head"></div><div class="cap"></div></div>
+      <div class="passed fade" id="passed">Прошли:<br>молоко, хлеб</div>
+    </div>
+  </section>
+
+  <!-- 3. МЕХАНИКА: прошлый запрос + WHERE -->
+  <section class="scene" id="m1">
+    <div class="a"><h1>Добавляем <em>WHERE</em></h1><div class="uline"></div><div class="sub">к запросу из урока #001</div></div>
+    <div class="code a"><div class="dots"><i></i><i></i><i></i></div><div id="code1"></div></div>
+    <div class="tcard tw a" id="tw" style="margin-top:40px"></div>
+  </section>
+
+  <!-- 4. ЛОВУШКА: кавычки (сначала правило, потом ошибка) -->
+  <section class="scene" id="t1">
+    <div class="a"><h1>Ошибка <em>новичка</em></h1><div class="uline"></div></div>
+    <div class="cap a" style="margin-top:10px">Текст — всегда <em>в кавычках</em></div>
+    <div class="code a" id="bad"><div class="dots"><i></i><i></i><i></i></div>
+      <span class="kw">WHERE</span> <span class="id">название</span> = <span class="st">молоко</span><div class="mark r">✕</div></div>
+    <div class="why" id="why">⚠ столбец «молоко» не найден</div>
+    <div class="code a" id="good"><div class="dots"><i></i><i></i><i></i></div>
+      <span class="kw">WHERE</span> <span class="id">название</span> = <span class="str">'молоко'</span><div class="mark" style="color:var(--acc)">✓</div></div>
+  </section>
+
+  <!-- 5. ИТОГ -->
+  <section class="scene" id="f1" style="justify-content:center">
+    <div class="big a"><span class="mono" style="color:var(--sql)">WHERE</span><br>— это<br><em>охранник</em></div>
+    <div class="uline a"></div>
+    <div class="sub a">Пропускает только строки,<br>которые <b style="color:var(--text)">подходят под условие</b></div>
+  </section>
+
+  <!-- 6. ЗАДАЧА + АНОНС -->
+  <section class="scene" id="q1">
+    <div class="a"><h1>Задача <em>дня</em></h1><div class="uline"></div><div class="sub">Сколько строк вернёт запрос?</div></div>
+    <div class="code a" style="margin-top:24px;padding:26px 36px;min-height:0"><div class="dots"><i></i><i></i><i></i></div>
+      <span class="kw">SELECT</span> <span class="id">название</span><br><span class="kw">FROM</span> <span class="tb">товары</span><br><span class="kw">WHERE</span> <span class="id">цена</span> &gt; 200;</div>
+    <div class="tcard tw mini a" id="tq"></div>
+    <div class="answer a" style="margin-top:24px"><div>1</div><div>2</div><div>3</div></div>
+    <div class="next a" style="margin-top:28px;padding:22px"><div class="t">ЗАВТРА · #003</div><div class="v"><em>AND</em> и <em>OR</em> —<br>два условия сразу →</div></div>
+  </section>
+</div></div>
+
+<script src="engine/engine.js"></script>
+<script src="audio/002/subs.js"></script>
+<script>
+const PRICE=r=>parseInt(r[2]);
+const OLD='<span class="old"><span class="kw">SELECT</span> <span class="id">название, цена</span><br><span class="kw">FROM</span> <span class="tb">товары</span></span>';
+
+function fillList(){   // «тысяча» товаров для прокрутки
+  const items=['молоко','хлеб','кофе','сыр','яйца','чай','масло','сахар','соль','рис','мука','сок'];let h='';
+  for(let i=0;i<40;i++)h+=`<div class="row"><div>${i+1}</div><div>${items[i%12]}</div><div>${(i*53%380)+30} ₽</div><div>${i*7%50}</div></div>`;
+  $('#list').innerHTML=h;
+}
+function runGate(t0){  // коробки по очереди подъезжают к охраннику
+  const gate=$('#gate'), guard=$('#guard'), rule=$('#rule');
+  ROWS.forEach((r,i)=>at(t0+i*.95,()=>{
+    const p=document.createElement('div'); p.className='pkg'; p.innerHTML=`<b>${r[1]}</b><span>${r[2]}</span>`;
+    gate.appendChild(p);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{p.style.transform='translateX(310px)'}));
+    later(720,()=>{
+      const ok=PRICE(r)<100; rule.classList.add('flash'); later(250,()=>rule.classList.remove('flash'));
+      p.classList.add(ok?'ok':'no'); guard.classList.remove('go','stop'); guard.classList.add(ok?'go':'stop');
+      if(ok){ sfx.ding(); later(200,()=>{p.style.transform='translateX(780px)'; later(700,()=>p.style.opacity=0)}); }
+      else  { sfx.err(); later(200,()=>{p.style.transition='transform .6s cubic-bezier(.5,0,.75,0),opacity .6s'; p.style.transform='translate(320px,260px) rotate(-25deg)'; p.style.opacity=0}); }
+    });
+  }));
+  at(t0+ROWS.length*.95+.9,()=>{$('#passed').classList.add('show'); guard.classList.remove('go','stop')});
+}
+
+ENGINE.boot({
+  ep:'002', lang:'SQL', progress:.04,
+  keywords:['where','охранник','кавычк','столбец','столбц','дешёв','дешев','select','ошибк','строк'],
+  reset(){
+    $$('#ans0 div').forEach(d=>d.classList.remove('right','wrong'));
+    fillList(); $('#list').classList.remove('scroll'); $('#long').classList.remove('tired'); $('#cnt').textContent='0';
+    $$('#gate .pkg').forEach(p=>p.remove()); $('#guard').classList.remove('go','stop');
+    $('#code1').innerHTML=OLD; $('#code1').dataset.base=OLD;
+    table($('#tw'),'товары',['название','цена'],ROWS.map(r=>[r[1],r[2]]),[1,2]);
+    $('#why').classList.remove('show');
+    table($('#tq'),'товары',['название','цена'],ROWS.map(r=>[r[1],r[2]]),[1,2]);
+  },
+  scenes:[
+    {id:'b0',min:6, run:(t,d)=>{cascade('#b0',t+.2,.35);
+       at(t+d*.3,()=>{$$('#ans0 div').forEach((e,i)=>e.classList.add(i==1?'right':'wrong')); sfx.ding()});
+       at(t+d*.38,()=>$('#ans0cap').classList.add('show'))}},
+    {id:'h1',min:8, run:(t,d)=>{cascade('#h1',t+.2,.4);
+       at(t+1.6,()=>$('#list').classList.add('scroll')); count($('#cnt'),1000,t+1.6,d*.5);
+       at(t+d*.72,()=>{$('#list').classList.remove('scroll'); $('#long').classList.add('tired'); $('#h1cap').classList.add('show'); sfx.err()})}},
+    {id:'g1',min:10, run:(t,d)=>{cascade('#g1',t+.2,.4); runGate(t+d*.3)}},
+    {id:'m1',min:11, run:(t,d)=>{cascade('#m1',t+.2,.4);
+       appendCode($('#code1'),'<br><span class="kw new">WHERE</span> <span class="new">цена &lt; 100</span>;',t+d*.3);
+       at(t+d*.55,()=>{$$('#tw .row:not(.head)').forEach((row,i)=>row.classList.add(PRICE(ROWS[i])<100?'keep':'cut')); sfx.pop()});
+       at(t+d*.66,()=>{$$('#tw .row.cut').forEach(r=>r.classList.add('collapse')); sfx.whoosh()});
+       at(t+d*.82,()=>{$('#tw').classList.add('pulse'); $('#tw .tname').textContent='результат'; sfx.ding()})}},
+    {id:'t1',min:8.5, run:(t,d)=>{
+       const els=$$('#t1 .a'); [0,.08,.32,.78].forEach((k,i)=>at(t+.2+d*k,()=>els[i].classList.add('show')));
+       at(t+d*.6,()=>{$('#bad').classList.add('err'); $('#why').classList.add('show'); sfx.err()});
+       at(t+d*.82,()=>{$('#good').classList.add('good','pulse'); sfx.ding()})}},
+    {id:'f1',min:5, run:t=>cascade('#f1',t+.2,.4)},
+    {id:'q1',min:8.5, run:t=>cascade('#q1',t+.2,.4)},
+  ]});
+</script>
+</body>
+</html>

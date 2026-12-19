@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><title>#022 · SQL · INNER JOIN</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="engine/engine.css">
+<style>
+.zip{margin-top:60px;width:100%;display:flex;flex-direction:column;gap:16px}
+.zr{display:flex;align-items:center;justify-content:center;gap:0}
+.zr div{font:800 34px 'JetBrains Mono';padding:20px 26px;background:var(--card);border:1.5px solid var(--line);transition:transform .9s cubic-bezier(.65,0,.35,1),border-color .4s}
+.zr .l{border-radius:16px 0 0 16px;transform:translateX(-90px)} .zr .r{border-radius:0 16px 16px 0;transform:translateX(90px);color:#4FD1C5}
+.zip.on .zr div{transform:none;border-color:var(--acc)}
+.zr i{font-style:normal;color:var(--mute);font-size:26px;margin-left:8px}
+.ven{margin:70px auto 0;width:760px;height:440px;position:relative}
+.ven div{position:absolute;top:0;width:440px;height:440px;border-radius:50%;border:5px solid;display:flex;align-items:center;font:800 34px 'Manrope'}
+.ven .a1{left:0;border-color:var(--sql);padding-left:60px} .ven .a2{right:0;border-color:#4FD1C5;justify-content:flex-end;padding-right:40px}
+.ven b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:800 38px 'JetBrains Mono';color:var(--acc);z-index:2}
+.ven .mid{position:absolute;left:320px;top:40px;width:120px;height:360px;border-radius:50%;background:rgba(245,196,81,.35);filter:blur(6px)}
+</style></head>
+<body><div id="wrap"><div id="stage"></div></div>
+<script src="engine/engine.js"></script><script src="engine/lesson.js"></script><script src="audio/022/subs.js"></script>
+<script>
+const NAME={1:'Аня',2:'Борис',3:'Вика',4:'Глеб',5:'Даша'}, CITY={1:'Москва',2:'Казань',3:'Москва',4:'Сочи',5:'Казань'};
+const CH=DB.чеки.rows;
+const JT={name:'чеки ⋈ покупатели',head:['имя','город','сумма'],rows:CH.map(r=>[NAME[r[1]],CITY[r[1]],r[3]]),grid:'1.3fr 1.5fr 1.2fr'};
+LESSON({ep:'022', progress:.44,
+  keywords:['склеи','join','пар','совпад','имя','чек','on','москв'],
+  scenes:[
+    {type:'bridge',id:'b0',min:6,prev:'021',code:'-- чек №5: покупатель_id = 2',
+     table:{name:'покупатели',head:['id','имя','город'],rows:DB.покупатели.rows.map(r=>[r[0],r[1],r[2]]),grid:'.7fr 1.5fr 1.5fr'},hot:[1],
+     answers:['Аня','Борис','Глеб'],right:1,answerText:'Борис — id 2'},
+    {type:'boss',id:'h1',min:6.5,title:'Чек <em>с именем</em>',text:'Покажи чеки, но не с номером<br>покупателя, а с <em>именем</em>',
+     html:plainTable('чеки',['id','покупатель_id','сумма'],CH.map(r=>[r[0],r[1],r[3]]),'.7fr 1.8fr 1.4fr')},
+    {type:'custom',id:'g1',min:8,title:'<em>JOIN</em> = молния',sub:'Застёгиваем строки с одинаковым id',
+     html:'<div class="zip" id="zp">'+CH.map(r=>`<div class="zr a"><div class="l">чек ${r[0]}<i>id ${r[1]}</i></div><div class="r">${NAME[r[1]]}<i>id ${r[1]}</i></div></div>`).join('')+'</div>',
+     reset(){$('#zp').classList.remove('on')},
+     run(t,d){cascade('#g1',t+.2,.25); at(t+d*.5,()=>{$('#zp').classList.add('on'); sfx.whoosh(); later(900,()=>sfx.ding())})}},
+    {type:'code',id:'m1',min:9,title:'Пишем <em>JOIN … ON</em>',sub:'ON — по какому столбцу склеить',
+     code:'SELECT имя, город, сумма\nFROM чеки\n[[JOIN покупатели]]\n  [[ON чеки.покупатель_id = покупатели.id]];',addAt:.08,table:JT,
+     steps:[{at:.7,hot:[0,1,2,3,4]}]},
+    {type:'custom',id:'v1',min:6,title:'<em>INNER</em> — только пары',sub:'Глеб без чеков в результат не попал',
+     html:'<div class="ven a"><div class="a1">чеки</div><div class="a2">покупатели</div><div class="mid"></div><b>JOIN</b></div>',
+     run(t){cascade('#v1',t+.2,.5)}},
+    {type:'trap',id:'t1',min:8.5,rule:'Забыл <em>ON</em> — каждый с каждым',
+     bad:'SELECT имя, сумма\nFROM чеки JOIN покупатели',why:'→ 5 × 5 = 25 строк мусора',good:'SELECT имя, сумма\nFROM чеки JOIN покупатели\n  ON чеки.покупатель_id = покупатели.id'},
+    {type:'task',id:'q1',min:8,code:"SELECT имя, сумма FROM чеки\nJOIN покупатели\n  ON чеки.покупатель_id = покупатели.id\nWHERE город = 'Москва';",
+     table:{name:'чеки ⋈ покупатели',head:['имя','город','сумма'],rows:JT.rows,grid:'1.3fr 1.5fr 1.2fr'},
+     answers:['2','3','4'],next:{num:'023',html:'<em>LEFT JOIN</em> —<br>никого не теряем →'}},
+  ]});
+</script></body></html>

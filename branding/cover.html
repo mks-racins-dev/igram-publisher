@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;800&family=Manrope:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#141824;--line:#2E3548;--text:#E8ECF4;--mute:#7C859C;--acc:#F5C451;--sql:#6CB6FF}
+*{box-sizing:border-box}
+body{margin:0;width:1080px;height:1920px;background:radial-gradient(ellipse at 50% 50%,#252e45 0%,#141824 55%);font-family:Manrope;color:var(--text);overflow:hidden;position:relative}
+.grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px);background-size:60px 60px}
+/* всё главное — в центральном квадрате 1080×1080 (y 420..1500), с полями 140px */
+.safe{position:absolute;left:140px;right:140px;top:440px;height:1040px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.tag{font:800 30px 'JetBrains Mono';color:var(--bg);background:var(--acc);padding:10px 28px;border-radius:999px;margin-bottom:26px}
+.num{font:800 190px 'JetBrains Mono';color:var(--acc);line-height:1;text-shadow:0 0 70px rgba(245,196,81,.35)}
+.lang{font:800 36px 'JetBrains Mono';color:var(--mute);letter-spacing:8px;margin-bottom:6px}
+.ttl{font:800 84px/1.1 Manrope;margin-top:30px;letter-spacing:-1px;text-wrap:balance}
+.ttl em{font-style:normal;color:var(--acc)}
+.code{margin-top:50px;background:#0f131d;border:2px solid var(--line);border-radius:26px;padding:30px 44px;font:800 50px/1.35 'JetBrains Mono';color:var(--sql);box-shadow:0 30px 80px rgba(0,0,0,.45);max-width:100%}
+.code em{font-style:normal;color:var(--acc)}
+.logo{position:absolute;left:0;right:0;top:300px;display:flex;justify-content:center;align-items:center;gap:16px;font:800 34px 'JetBrains Mono'}
+.logo i{width:56px;height:56px;border-radius:14px;background:var(--acc);display:grid;place-items:center;color:var(--bg);font-style:normal;font-size:28px}
+.logo b{color:var(--acc)}
+.bar{position:absolute;left:140px;right:140px;top:1560px;height:12px;border-radius:6px;background:var(--line);overflow:hidden}.bar div{height:100%;background:var(--acc)}
+</style></head><body>
+<div class="grid"></div>
+<div class="logo"><i>a!</i><span>anyone_<b>cancode</b></span></div>
+<div class="safe">
+  <div class="tag" id="tag" style="display:none"></div>
+  <div class="lang">SQL</div>
+  <div class="num">#<span id="n"></span></div>
+  <div class="ttl" id="t"></div>
+  <div class="code" id="c"></div>
+</div>
+<div class="bar"><div id="p"></div></div>
+<script>
+function fill(d){n.textContent=d.n; t.innerHTML=d.t; c.innerHTML=d.c; p.style.width=(d.p*100)+'%';
+  if(d.tag){tag.style.display='block'; tag.textContent=d.tag}}
+</script>
+</body></html>

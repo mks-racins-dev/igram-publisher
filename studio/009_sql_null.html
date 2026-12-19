@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><title>#009 · SQL · NULL</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="engine/engine.css">
+<style>
+.pair{margin-top:90px;display:flex;gap:60px;justify-content:center}
+.cell{width:330px;text-align:center}
+.cell .v{height:240px;border-radius:20px;display:grid;place-items:center;font:800 110px 'JetBrains Mono';transition:all .6s var(--ease)}
+.cell.zero .v{background:var(--card);border:2px solid var(--line);color:var(--text)}
+.cell.nul .v{border:4px dashed var(--mute);color:var(--mute)}
+.cell.nul.lit .v{border-color:var(--acc);color:var(--acc);box-shadow:0 0 40px rgba(245,196,81,.25)}
+.cell b{display:block;margin-top:26px;font:800 38px 'JetBrains Mono'} .cell span{font:600 28px 'Manrope';color:var(--mute)}
+</style></head>
+<body><div id="wrap"><div id="stage"></div></div>
+<script src="engine/engine.js"></script><script src="engine/lesson.js"></script><script src="audio/009/subs.js"></script>
+<script>
+const CU=DB.покупатели.rows;
+LESSON({ep:'009', progress:.18,
+  keywords:['пуст','неизвестн','ноль','число','null','телефон','ничему'],
+  scenes:[
+    {type:'bridge',id:'b0',min:6,prev:'008',code:'SELECT название FROM товары\nWHERE цена BETWEEN 80 AND 120;',
+     table:{name:'товары',head:['название','цена'],rows:ROWS.map(r=>[r[1],r[2]]),grid:'2fr 1.3fr'},hot:[0,4],
+     answers:['1','2','3'],right:1,answerText:'молоко и яйца'},
+    {type:'boss',id:'h1',min:6,title:'Без <em>телефона</em>',text:'Найди покупателей,<br>у которых <em>не указан телефон</em>',
+     html:plainTable('покупатели',['имя','телефон'],CU.map(r=>[r[1],r[3]]),'1.4fr 2fr')},
+    {type:'custom',id:'g1',min:8,title:'<em>NULL</em><br>≠ ноль',sub:'NULL — это «неизвестно»',
+     html:'<div class="pair"><div class="cell zero a"><div class="v">0</div><b>0</b><span>это число</span></div>'+
+          '<div class="cell nul a" id="nl"><div class="v">?</div><b>NULL</b><span>значения нет</span></div></div>',
+     reset(){$('#nl').classList.remove('lit')},
+     run(t,d){cascade('#g1',t+.2,.5); at(t+d*.6,()=>{$('#nl').classList.add('lit'); sfx.ding()})}},
+    {type:'code',id:'m1',min:7.5,title:'Ищем <em>IS NULL</em>',sub:'именно IS, а не «=»',
+     code:'{{SELECT имя\nFROM покупатели}}',add:'\n[[WHERE телефон IS NULL]];',addAt:.2,
+     table:{name:'покупатели',head:['имя','телефон'],rows:CU.map(r=>[r[1],r[3]]),grid:'1.4fr 2fr'},
+     steps:[{at:.55,hot:[1,3]},{at:.68,keep:[1,3]},{at:.88,title:'результат: Борис и Глеб'}]},
+    {type:'trap',id:'t1',min:8.5,rule:'<span class="mono" style="color:var(--sql)">NULL</span> ничему не равен —<br>даже <em>другому NULL</em>',
+     bad:'WHERE телефон = NULL',why:'→ 0 строк',good:'WHERE телефон IS NULL'},
+    {type:'final',id:'f1',min:4.5,lines:['<span class="mono" style="color:var(--sql)">NULL</span> — <em>неизвестно</em>','Ищем через <em>IS NULL</em>'],sub:'Ноль — это число. NULL — его отсутствие'},
+    {type:'task',id:'q1',min:7.5,code:"SELECT имя FROM покупатели\nWHERE телефон IS NULL\nOR город = 'Сочи';",
+     table:{name:'покупатели',head:['имя','город','телефон'],rows:CU.map(r=>[r[1],r[2],r[3]]),grid:'1.2fr 1.4fr 1.4fr'},
+     answers:['1','2','3'],next:{num:'010',html:'<em>Босс-урок</em> —<br>всё вместе в одном запросе →'}},
+  ]});
+</script></body></html>

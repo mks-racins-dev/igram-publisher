@@ -1,0 +1,93 @@
+# CD: publish the next lesson to Instagram, YouTube and Threads, then commit the moved files.
+name: Publish
+
+on:
+  schedule:
+    - cron: "5 16 * * *"   # 18:05 по Риге зимой (UTC+2), 19:05 летом
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: "Площадка"
+        type: choice
+        options: [all, instagram, youtube, threads]
+        default: all
+      episode:
+        description: "Номер эпизода (пусто = следующий в очереди)"
+        type: string
+        required: false
+      count:
+        description: "Сколько роликов на площадку"
+        type: string
+        default: "1"
+      dry_run:
+        description: "Только показать, ничего не публиковать"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
+      - name: Build
+        run: dotnet build program -c Release -nologo
+
+      - name: Validate
+        run: dotnet run --project program -c Release --no-build -- validate
+
+      - name: Publish
+        env:
+          # Instagram and Threads download media from this exact commit.
+          MEDIA_BASE_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          THREADS_TOKEN: ${{ secrets.THREADS_TOKEN }}
+          THREADS_USER_ID: ${{ secrets.THREADS_USER_ID }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          YT_PRIVACY: ${{ vars.YT_PRIVACY }}
+          PLATFORM: ${{ inputs.platform || 'all' }}
+          EPISODE: ${{ inputs.episode }}
+          COUNT: ${{ inputs.count || '1' }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          args=(publish "$PLATFORM" --count "$COUNT")
+          if [ -n "$EPISODE" ]; then args+=(--episode "$EPISODE"); fi
+          if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          dotnet run --project program -c Release --no-build -- "${args[@]}"
+
+      - name: Commit published files
+        if: always() && inputs.dry_run != true
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A instagram youtube threads
+          if git diff --cached --quiet; then
+            echo "Нечего коммитить"
+            exit 0
+          fi
+          published=$(git diff --cached --name-only --diff-filter=A -- '*/published/*.json' | sed -E 's#^([a-z]+)/published/([0-9]+)\.json#\1 \2#' | paste -sd ',' -)
+          git commit -m "publish: ${published:-update} [skip ci]"
+          for i in 1 2 3; do
+            git pull --rebase --quiet && git push && exit 0
+            sleep 5
+          done
+          echo "::error::Не удалось запушить результат публикации"
+          exit 1

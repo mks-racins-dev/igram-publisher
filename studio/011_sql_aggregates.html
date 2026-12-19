@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><title>#011 · SQL · COUNT, SUM, AVG</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="engine/engine.css">
+<style>
+.tape{margin-top:60px;display:flex;gap:16px;flex-wrap:wrap;justify-content:center;width:100%}
+.tape div{background:#f3ead2;color:#3b2a14;border-radius:8px;padding:16px 22px;font:800 36px 'JetBrains Mono';transition:transform .9s cubic-bezier(.65,0,.35,1),opacity .5s .5s}
+.calc{margin-top:120px;width:70%;background:#0f131d;border:2px solid var(--acc);border-radius:22px;padding:30px;text-align:center;box-shadow:0 0 50px rgba(245,196,81,.2)}
+.calc small{display:block;font:600 26px 'Manrope';color:var(--mute);margin-bottom:8px}
+.calc b{font:800 90px 'JetBrains Mono';color:var(--acc)}
+.fgrid{margin-top:60px;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.fgrid div{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:24px;text-align:center}
+.fgrid div:last-child{grid-column:span 2}
+.fgrid b{display:block;font:800 36px 'JetBrains Mono';color:var(--sql)} .fgrid span{font:800 48px 'JetBrains Mono';color:var(--acc)}
+.fgrid small{display:block;font:600 24px 'Manrope';color:var(--mute)}
+</style></head>
+<body><div id="wrap"><div id="stage"></div></div>
+<script src="engine/engine.js"></script><script src="engine/lesson.js"></script><script src="audio/011/subs.js"></script>
+<script>
+const CH=DB.чеки.rows, SUMS=CH.map(r=>r[3]);
+const CT={name:'чеки',head:['id','сумма'],rows:CH.map(r=>[r[0],r[3]+' ₽']),grid:'.6fr 2fr'};
+const FN=[['COUNT(*)','5','сколько строк'],['SUM(сумма)','2 232','сумма'],['AVG(сумма)','446','среднее'],['MIN(сумма)','89','минимум'],['MAX(сумма)','1 210','максимум']];
+LESSON({ep:'011', progress:.22,
+  keywords:['калькулятор','агрегат','одно','число','считает','складывает','среднее','минимум','максимум','чек'],
+  scenes:[
+    {type:'bridge',id:'b0',min:6,prev:'010',code:"SELECT название FROM товары\nWHERE название LIKE '%о%' OR цена < 50\nORDER BY цена LIMIT 1;",
+     table:{name:'товары',head:['название','цена'],rows:ROWS.map(r=>[r[1],r[2]]),grid:'2fr 1.3fr'},hot:[1],
+     answers:['хлеб','молоко','кофе'],right:0,answerText:'хлеб — 45 ₽'},
+    {type:'boss',id:'h1',min:6,title:'Сколько <em>всего</em>?',text:'Сколько у нас <em>чеков</em><br>и на какую <em>сумму</em>?',
+     html:plainTable('чеки',['id','дата','сумма'],CH.map(r=>[r[0],r[2],r[3]+' ₽']),'.6fr 1.4fr 1.6fr')},
+    {type:'custom',id:'g1',min:7.5,title:'Калькулятор<br><em>кассира</em>',sub:'Много строк → одно число',
+     html:'<div class="tape a" id="tp"></div><div class="calc a" id="cl"><small>итого</small><b id="sum11">0</b></div>',
+     reset(){$('#tp').innerHTML=SUMS.map(s=>`<div>${s}</div>`).join(''); $('#sum11').textContent='0'},
+     run(t,d){cascade('#g1',t+.2,.4);
+       at(t+d*.42,()=>{const S=stage.getBoundingClientRect().width/1080, c=$('#cl').getBoundingClientRect();
+         $$('#tp div').forEach((e,i)=>later(i*120,()=>{const r=e.getBoundingClientRect();
+           e.style.transform=`translate(${(c.left+c.width/2-r.left-r.width/2)/S}px,${(c.top+c.height/2-r.top-r.height/2)/S}px) scale(.5)`; e.style.opacity=0})); sfx.whoosh()});
+       count($('#sum11'),2232,t+d*.5,1.4); at(t+d*.5+1.5,()=>sfx.ding())}},
+    {type:'code',id:'m1',min:6,title:'<em>COUNT</em> — считает',code:'SELECT [[COUNT(*)]]\nFROM чеки;',addAt:.1,table:CT,
+     result:'<small>COUNT(*)</small>5 чеков',steps:[{at:.5,hot:[0,1,2,3,4]},{at:.62,result:true}]},
+    {type:'code',id:'m2',min:6,title:'<em>SUM</em> — складывает',code:'SELECT [[SUM(сумма)]]\nFROM чеки;',addAt:.1,table:CT,
+     result:'<small>SUM(сумма)</small>2 232 ₽',steps:[{at:.45,hot:[0,1,2,3,4]},{at:.6,result:true}]},
+    {type:'custom',id:'m3',min:5.5,title:'Вся <em>пятёрка</em>',
+     html:'<div class="fgrid">'+FN.map(f=>`<div class="a"><b>${f[0]}</b><span>${f[1]}</span><small>${f[2]}</small></div>`).join('')+'</div>',
+     run(t,d){cascade('#m3',t+.2,d*.12)}},
+    {type:'trap',id:'t1',min:9,rule:'Агрегат сворачивает таблицу<br>в <em>одну строку</em>',
+     bad:'SELECT покупатель_id, SUM(сумма)\nFROM чеки',why:'→ ошибка: какой id показать? их пять',good:'SELECT SUM(сумма)\nFROM чеки'},
+    {type:'final',id:'f1',min:4.5,lines:['<span class="mono" style="color:var(--sql)">COUNT</span> считает','<span class="mono" style="color:var(--sql)">SUM</span> складывает','<span class="mono" style="color:var(--sql)">AVG</span> — <em>среднее</em>'],sub:'MIN и MAX — меньшее и большее'},
+    {type:'task',id:'q1',min:7.5,question:'Что вернёт запрос?',code:'SELECT MAX(цена) FROM товары\nWHERE цена < 300;',
+     table:{name:'товары',head:['название','цена'],rows:ROWS.map(r=>[r[1],r[2]]),grid:'2fr 1.3fr'},
+     answers:['89','210','349'],next:{num:'012',html:'<em>GROUP BY</em> —<br>разложим по корзинам →'}},
+  ]});
+</script></body></html>

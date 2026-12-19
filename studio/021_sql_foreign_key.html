@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><title>#021 · SQL · Связи и FOREIGN KEY</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="engine/engine.css">
+<style>
+.pair{margin-top:40px;width:100%;position:relative;display:flex;flex-direction:column;gap:90px}
+.pair .tcard{margin:0!important}
+#lk{position:absolute;inset:0;pointer-events:none;overflow:visible}
+#lk path{fill:none;stroke:var(--acc);stroke-width:5;stroke-dasharray:1400;stroke-dashoffset:1400;transition:stroke-dashoffset 1.2s var(--ease)}
+#lk.on path{stroke-dashoffset:0}
+.fat{margin-top:60px;width:100%}
+</style></head>
+<body><div id="wrap"><div id="stage"></div></div>
+<script src="engine/engine.js"></script><script src="engine/lesson.js"></script><script src="audio/021/subs.js"></script>
+<script>
+const CT={name:'чеки',head:['id','покупатель_id','сумма'],rows:DB.чеки.rows.map(r=>[r[0],r[1],r[3]]),grid:'.7fr 1.8fr 1.4fr'};
+const PT={name:'покупатели',head:['id','имя','город'],rows:DB.покупатели.rows.map(r=>[r[0],r[1],r[2]]),grid:'.7fr 1.5fr 1.5fr'};
+function link(){const box=$('#pr'), S=stage.getBoundingClientRect().width/1080, b=box.getBoundingClientRect();
+  const a=rowsOf($('#fk_c'))[3].children[1].getBoundingClientRect(), p=rowsOf($('#fk_p'))[4].children[0].getBoundingClientRect();
+  const x1=(a.left-b.left+a.width/2)/S,y1=(a.bottom-b.top)/S, x2=(p.left-b.left+p.width/2)/S, y2=(p.top-b.top)/S;
+  $('#lk').innerHTML=`<path d="M${x1} ${y1} C ${x1} ${y1+160}, ${x2} ${y2-160}, ${x2} ${y2}"/>`;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>$('#lk').classList.add('on')))}
+LESSON({ep:'021', progress:.42,
+  keywords:['связ','ссыл','чек','покупател','foreign','ключ','номер','даш'],
+  scenes:[
+    {type:'bridge',id:'b0',min:6,prev:'020',code:"UPDATE товары SET остаток = остаток - 5\nWHERE название = 'яйца';\nSELECT остаток …",
+     table:{name:'товары',head:['название','остаток'],rows:ROWS.map(r=>[r[1],r[3]]),grid:'2fr 1.3fr'},hot:[4],
+     answers:['5','35','40'],right:1,answerText:'35 — было 40, минус 5'},
+    {type:'custom',id:'h1',min:7,title:'Зачем <em>две</em> таблицы?',sub:'Писать «Аня, Москва, +7 901» в каждом чеке?',
+     html:plainTable('чеки — плохо',['имя','город','телефон','сумма'],[['Аня','Москва','+7 901','420'],['Аня','Москва','+7 901','1 210'],['Аня','Москва','+7 901','…']],'1fr 1.2fr 1.3fr 1fr').replace('margin-top:50px','margin-top:70px'),
+     run(t){cascade('#h1',t+.2,.5)}},
+    {type:'custom',id:'g1',min:9,title:'Чек <em>ссылается</em><br>на покупателя',sub:'по номеру — id',
+     html:'<div class="pair" id="pr">'+tableHTML(CT,'fk_c')+tableHTML(PT,'fk_p')+'<svg id="lk"></svg></div>',
+     reset(){$('#lk').classList.remove('on'); $('#lk').innerHTML=''; $$('#g1 .row').forEach(r=>r.classList.remove('hot'))},
+     run(t,d){cascade('#g1',t+.2,.35);
+       at(t+d*.42,()=>{rowsOf($('#fk_c'))[3].classList.add('hot'); sfx.pop()});
+       at(t+d*.52,()=>{link(); sfx.whoosh()});
+       at(t+d*.7,()=>{rowsOf($('#fk_p'))[4].classList.add('hot'); sfx.ding()})}},
+    {type:'code',id:'m1',min:8,title:'<em>FOREIGN KEY</em>',sub:'внешний ключ — ссылка на чужой паспорт',
+     code:'CREATE TABLE чеки (\n  id INTEGER PRIMARY KEY,\n  покупатель_id INTEGER\n    [[REFERENCES покупатели(id)]],\n  сумма INTEGER\n);',addAt:.08},
+    {type:'trap',id:'t1',min:9,rule:'Ссылка на <em>несуществующего</em> —<br>база не пустит',
+     bad:'INSERT INTO чеки\nVALUES (6, 99, 500)',why:'→ покупателя №99 нет — ошибка',good:'INSERT INTO чеки\nVALUES (6, 3, 500)'},
+    {type:'final',id:'f1',min:4.5,lines:['<span class="mono" style="color:var(--sql)">FOREIGN KEY</span>','— <em>ссылка</em> на строку'],sub:'Покупатель записан один раз, чеков — сколько угодно'},
+    {type:'task',id:'q1',min:8,question:'Чей чек №5?',code:'-- чек №5: покупатель_id = 2',
+     table:PT,answers:['Аня','Борис','Глеб'],next:{num:'022',html:'<em>JOIN</em> —<br>склеиваем таблицы →'}},
+  ]});
+</script></body></html>

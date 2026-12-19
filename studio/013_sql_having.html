@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><title>#013 · SQL · HAVING</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="engine/engine.css">
+<style>
+.gate .rule{left:470px;width:330px;font-size:30px}
+.gate .guard{left:560px}
+.gate .hole{left:300px}
+.pkg.bsk{background:linear-gradient(0deg,#3d4c72,#2b3a5c);border:3px solid #5a6a90;border-top:none;border-radius:0 0 26px 26px}
+.pkg.bsk b,.pkg.bsk span{color:#fff;background:none}
+.pkg.bsk span{color:var(--acc);font-size:30px}
+.vs2{margin-top:70px;width:100%;display:flex;flex-direction:column;gap:22px}
+.vs2 div{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:26px 30px;font:700 36px 'Manrope'}
+.vs2 b{font:800 38px 'JetBrains Mono';color:var(--sql);margin-right:16px}
+</style></head>
+<body><div id="wrap"><div id="stage"></div></div>
+<script src="engine/engine.js"></script><script src="engine/lesson.js"></script><script src="audio/013/subs.js"></script>
+<script>
+const G=[[1,1630],[2,164],[3,89],[5,349]];
+const GT={name:'группы',head:['покупатель_id','SUM(сумма)'],rows:G.map(g=>[g[0],g[1].toLocaleString('ru-RU')]),grid:'1.6fr 1.6fr'};
+function runGate(t0){
+  const gate=$('#gate13'), guard=$('#gd13'), rule=$('#r13');
+  G.forEach((g,i)=>at(t0+i*1.0,()=>{
+    const p=document.createElement('div'); p.className='pkg bsk'; p.innerHTML=`<b>№${g[0]}</b><span>${g[1].toLocaleString('ru-RU')} ₽</span>`;
+    gate.appendChild(p); requestAnimationFrame(()=>requestAnimationFrame(()=>p.style.transform='translateX(310px)'));
+    later(720,()=>{const ok=g[1]>300; rule.classList.add('flash'); later(250,()=>rule.classList.remove('flash'));
+      p.classList.add(ok?'ok':'no'); guard.classList.remove('go','stop'); guard.classList.add(ok?'go':'stop');
+      if(ok){sfx.ding(); later(200,()=>{p.style.transform='translateX(780px)'; later(700,()=>p.style.opacity=0)})}
+      else{sfx.err(); later(200,()=>{p.style.transition='transform .6s cubic-bezier(.5,0,.75,0),opacity .6s'; p.style.transform='translate(320px,260px) rotate(-25deg)'; p.style.opacity=0})}});
+  }));
+}
+LESSON({ep:'013', progress:.26,
+  keywords:['корзин','групп','охранник','строк','трёхсот','having','where'],
+  scenes:[
+    {type:'bridge',id:'b0',min:6,prev:'012',code:'SELECT покупатель_id, COUNT(*)\nFROM чеки\nGROUP BY покупатель_id;',
+     table:{name:'чеки',head:['id','покупатель_id'],rows:DB.чеки.rows.map(r=>[r[0],r[1]]),grid:'.8fr 2fr'},hot:[0,2],
+     answers:['3','4','5'],right:1,answerText:'4 группы'},
+    {type:'boss',id:'h1',min:6,title:'Только <em>крупные</em>',text:'Покажи покупателей, которые<br>потратили <em>больше 300 ₽</em>',html:plainTable('группы',GT.head,GT.rows,GT.grid)},
+    {type:'custom',id:'g1',min:9,title:'<em>HAVING</em> = охранник<br>для корзин',sub:'Проверяет готовые группы',
+     html:'<div class="gate a" id="gate13"><div class="belt"></div><div class="hole"></div>'+
+          '<div class="rule" id="r13">SUM &gt; 300</div><div class="guard" id="gd13"><div class="arm"></div><div class="body" data-t="HAVING"></div><div class="head"></div><div class="cap"></div></div></div>',
+     reset(){$$('#gate13 .pkg').forEach(p=>p.remove()); $('#gd13').classList.remove('go','stop')},
+     run(t,d){cascade('#g1',t+.2,.4); runGate(t+d*.3)}},
+    {type:'code',id:'m1',min:8,title:'Добавляем <em>HAVING</em>',sub:'после GROUP BY',
+     code:'{{SELECT покупатель_id, SUM(сумма)\nFROM чеки\nGROUP BY покупатель_id}}',add:'\n[[HAVING SUM(сумма) > 300]];',addAt:.15,table:GT,
+     steps:[{at:.62,keep:[0,3]},{at:.86,title:'результат: №1 и №5'}]},
+    {type:'trap',id:'t1',min:8.5,rule:'<span class="mono" style="color:var(--sql)">WHERE</span> не видит корзин',
+     bad:'SELECT покупатель_id FROM чеки\nWHERE SUM(сумма) > 300\nGROUP BY покупатель_id',why:'→ ошибка: агрегат в WHERE',
+     good:'SELECT покупатель_id FROM чеки\nGROUP BY покупатель_id\nHAVING SUM(сумма) > 300'},
+    {type:'custom',id:'f1',min:5,style:'justify-content:center',
+     html:'<div class="vs2"><div class="a"><b>WHERE</b>фильтрует <em style="font-style:normal;color:var(--acc)">строки</em> — до групп</div><div class="a"><b>HAVING</b>фильтрует <em style="font-style:normal;color:var(--acc)">группы</em> — после</div></div>',
+     run(t){cascade('#f1',t+.2,.6)}},
+    {type:'task',id:'q1',min:8,code:'SELECT покупатель_id, COUNT(*)\nFROM чеки GROUP BY покупатель_id\nHAVING COUNT(*) > 1;',
+     table:{name:'чеки',head:['id','покупатель_id'],rows:DB.чеки.rows.map(r=>[r[0],r[1]]),grid:'.8fr 2fr'},
+     answers:['0','1','2'],next:{num:'014',html:'<em>Типы данных</em> —<br>число, текст, дата →'}},
+  ]});
+</script></body></html>

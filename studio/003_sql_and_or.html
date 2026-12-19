@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>#003 · SQL · AND и OR</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="engine/engine.css">
+<style>
+.c2 .row{grid-template-columns:2fr 1.3fr}
+.c3 .row{grid-template-columns:2fr 1.3fr 1.3fr}
+.c5 .row{grid-template-columns:1.6fr 1.1fr 1.1fr .8fr .8fr}
+.c5 .row>div.ck{text-align:center;font-weight:800;opacity:0;transition:opacity .4s}
+.c5.checks .row>div.ck{opacity:1}
+.ck.y{color:var(--acc)} .ck.n{color:var(--err)}
+.row.head>div.ck{opacity:1;font-size:18px}
+/* крючок */
+.msg{margin-top:50px;align-self:flex-start;max-width:90%;background:var(--card);border:1.5px solid var(--line);border-radius:26px 26px 26px 6px;padding:26px 32px;display:flex;gap:20px;align-items:center}
+.msg .ava{flex:none;width:72px;height:72px;border-radius:50%;background:#2b3a5c;display:grid;place-items:center}
+.msg b{display:block;font:600 22px 'JetBrains Mono';color:var(--mute);margin-bottom:6px}
+.msg span{font:700 34px 'Manrope';line-height:1.3} .msg em{font-style:normal;color:var(--acc)}
+.conds{margin-top:70px;display:flex;align-items:center;gap:28px}
+.chip{background:#0f131d;border:2px solid var(--acc);border-radius:18px;padding:26px 30px;text-align:center}
+.chip b{display:block;font:800 40px 'JetBrains Mono';color:var(--acc)} .chip span{font:600 24px 'Manrope';color:var(--mute)}
+.plus{font:800 64px 'JetBrains Mono';color:var(--mute)}
+/* два охранника */
+.gate .rule{width:270px;font-size:28px;white-space:nowrap}
+.op{display:inline-block;transition:opacity .3s}
+.op.strike{color:var(--err);text-decoration:line-through;opacity:.5}
+.why{margin-top:18px;font:700 34px 'JetBrains Mono';color:var(--err);opacity:0;transition:opacity .5s}
+.why.show{opacity:1}
+.answer div{width:100px;height:100px;font-size:48px}
+</style>
+</head>
+<body>
+<div id="wrap"><div id="stage">
+
+  <!-- 0. МОСТИК: ответ на задачу #002 -->
+  <section class="scene" id="b0">
+    <div class="a"><h1>В прошлый <em>раз</em></h1><div class="uline"></div><div class="sub">Задача дня · урок #002</div></div>
+    <div class="code a" style="margin-top:24px;padding:26px 36px;min-height:0"><div class="dots"><i></i><i></i><i></i></div>
+      <span class="kw">SELECT</span> <span class="id">название</span><br><span class="kw">FROM</span> <span class="tb">товары</span><br><span class="kw">WHERE</span> <span class="id">цена</span> &gt; 200;</div>
+    <div class="tcard mini c2 a" id="tb0"></div>
+    <div class="answer a" id="ans0" style="margin-top:28px"><div>1</div><div>2</div><div>3</div></div>
+    <div class="cap fade" id="ans0cap" style="margin-top:24px">Ответ: <em>2 строки</em> ✓</div>
+  </section>
+
+  <!-- 1. КРЮЧОК: условий два -->
+  <section class="scene" id="h1">
+    <div class="a"><h1>Условий <em>два</em></h1><div class="uline"></div></div>
+    <div class="msg a"><div class="ava"><svg width="44" height="44" viewBox="0 0 44 44"><circle cx="22" cy="15" r="9" fill="#e0b48a"/><path d="M6 42c2-10 9-15 16-15s14 5 16 15z" fill="#4a5a80"/><path d="M22 27l-3 5 3 10 3-10z" fill="#F5C451"/></svg></div>
+      <div><b>Начальник</b><span>Дешёвые — <em>и</em> чтобы на складе<br>было больше 25 штук</span></div></div>
+    <div class="conds">
+      <div class="chip a"><b>цена &lt; 100</b><span>дешёвые</span></div>
+      <div class="plus a">+</div>
+      <div class="chip a"><b>остаток &gt; 25</b><span>много на складе</span></div>
+    </div>
+  </section>
+
+  <!-- 2. МЕТАФОРА: AND = два охранника подряд -->
+  <section class="scene" id="g1">
+    <div class="a"><h1><em>AND</em> = два<br>охранника</h1><div class="uline"></div><div class="sub">Пройти нужно обоих</div></div>
+    <div class="gate a" id="gate">
+      <div class="belt"></div>
+      <div class="hole" style="left:200px"></div><div class="hole" style="left:540px"></div>
+      <div class="rule" id="r1" style="left:250px">цена &lt; 100</div>
+      <div class="rule" id="r2" style="left:640px">остаток &gt; 25</div>
+      <div class="guard" id="gd1" style="left:380px"><div class="arm"></div><div class="body" data-t="1"></div><div class="head"></div><div class="cap"></div></div>
+      <div class="guard" id="gd2" style="left:720px"><div class="arm"></div><div class="body" data-t="2"></div><div class="head"></div><div class="cap"></div></div>
+    </div>
+  </section>
+
+  <!-- 3. МЕХАНИКА: AND к запросу из #002 -->
+  <section class="scene" id="m1">
+    <div class="a"><h1>Добавляем <em>AND</em></h1><div class="uline"></div><div class="sub">к запросу из урока #002</div></div>
+    <div class="code a" style="margin-top:30px"><div class="dots"><i></i><i></i><i></i></div><div id="code1"></div></div>
+    <div class="tcard mini c5 a" id="tm"></div>
+  </section>
+
+  <!-- 4. OR: меняем одно слово -->
+  <section class="scene" id="o1">
+    <div class="a"><h1>А если <em>OR</em>?</h1><div class="uline"></div><div class="sub">«или»: хватит одного условия</div></div>
+    <div class="code a" style="margin-top:30px"><div class="dots"><i></i><i></i><i></i></div>
+      <span class="old"><span class="kw">SELECT</span> <span class="id">название, цена</span><br><span class="kw">FROM</span> <span class="tb">товары</span><br><span class="kw">WHERE</span> <span class="id">цена</span> &lt; 100</span><br><span class="kw new op" id="op">AND</span> <span class="new">остаток &gt; 25</span>;</div>
+    <div class="tcard mini c5 checks a" id="to"></div>
+  </section>
+
+  <!-- 5. ЛОВУШКА: «молоко и хлеб» -->
+  <section class="scene" id="t1">
+    <div class="a"><h1>Ошибка <em>новичка</em></h1><div class="uline"></div></div>
+    <div class="cap a" style="margin-top:6px"><span class="mono" style="color:var(--sql)">AND</span> — оба условия<br>в <em>одной</em> строке</div>
+    <div class="code a" id="bad" style="margin-top:36px"><div class="dots"><i></i><i></i><i></i></div>
+      <span class="kw">WHERE</span> <span class="id">название</span> = <span class="str">'молоко'</span><br><span class="kw">AND</span> <span class="id">название</span> = <span class="str">'хлеб'</span><div class="mark r">✕</div></div>
+    <div class="why" id="why">→ 0 строк</div>
+    <div class="code a" id="good" style="margin-top:24px"><div class="dots"><i></i><i></i><i></i></div>
+      <span class="kw">WHERE</span> <span class="id">название</span> = <span class="str">'молоко'</span><br><span class="kw new">OR</span> <span class="id">название</span> = <span class="str">'хлеб'</span><div class="mark" style="color:var(--acc)">✓</div></div>
+  </section>
+
+  <!-- 6. ИТОГ -->
+  <section class="scene" id="f1" style="justify-content:center">
+    <div class="big a"><span class="mono" style="color:var(--sql)">AND</span> — нужны <em>оба</em></div>
+    <div class="big a" style="margin-top:30px"><span class="mono" style="color:var(--sql)">OR</span> — хватит <em>одного</em></div>
+    <div class="uline a"></div>
+    <div class="sub a">Два охранника подряд — или две двери рядом</div>
+  </section>
+
+  <!-- 7. ЗАДАЧА + АНОНС -->
+  <section class="scene" id="q1">
+    <div class="a"><h1>Задача <em>дня</em></h1><div class="uline"></div><div class="sub">Сколько строк вернёт запрос?</div></div>
+    <div class="code a" style="margin-top:20px;padding:22px 36px;min-height:0;font-size:40px">
+      <span class="kw">SELECT</span> <span class="id">название</span> <span class="kw">FROM</span> <span class="tb">товары</span><br><span class="kw">WHERE</span> <span class="id">цена</span> &gt; 100<br><span class="kw">OR</span> <span class="id">остаток</span> &lt; 10;</div>
+    <div class="tcard mini c3 a" id="tq"></div>
+    <div class="answer a" style="margin-top:16px"><div>2</div><div>3</div><div>4</div></div>
+    <div class="next a" style="margin-top:18px;padding:14px"><div class="t">ЗАВТРА · #004</div><div class="v"><em>ORDER BY</em> —<br>расставим по порядку →</div></div>
+  </section>
+</div></div>
+
+<script src="engine/engine.js"></script>
+<script src="audio/003/subs.js"></script>
+<script>
+const P=r=>parseInt(r[2]), S=r=>parseInt(r[3]);
+const C1=r=>P(r)<100, C2=r=>S(r)>25;
+const OLD='<span class="old"><span class="kw">SELECT</span> <span class="id">название, цена</span><br><span class="kw">FROM</span> <span class="tb">товары</span><br><span class="kw">WHERE</span> <span class="id">цена</span> &lt; 100</span>';
+
+function checkTable(el){   // товары + две колонки проверок ✓/✕
+  const ck=b=>`<div class="ck ${b?'y':'n'}">${b?'✓':'✕'}</div>`;
+  el.innerHTML='<div class="tname">товары</div><div class="row head"><div>название</div><div>цена</div><div>остаток</div><div class="ck">&lt;100</div><div class="ck">&gt;25</div></div>'+
+    ROWS.map(r=>`<div class="row"><div>${r[1]}</div><div>${r[2]}</div><div>${r[3]}</div>${ck(C1(r))}${ck(C2(r))}</div>`).join('');
+}
+function filterRows(el,pass){
+  $$('.row:not(.head)',el).forEach((row,i)=>row.classList.add(pass(ROWS[i])?'keep':'cut'));
+  later(700,()=>$$('.row.cut',el).forEach(r=>r.classList.add('collapse')));
+}
+function runGuards(t0){    // коробка проходит двух охранников подряд
+  const gate=$('#gate'), BOX=[ROWS[0],ROWS[1],ROWS[2]];
+  const check=(g,r,ok)=>{const rule=$(g==1?'#r1':'#r2'),gd=$(g==1?'#gd1':'#gd2');
+    rule.classList.add('flash'); later(250,()=>rule.classList.remove('flash'));
+    gd.classList.remove('go','stop'); gd.classList.add(ok?'go':'stop'); ok?sfx.pop():sfx.err()};
+  const drop=(p,x)=>{p.style.transition='transform .6s cubic-bezier(.5,0,.75,0),opacity .6s';p.style.transform=`translate(${x}px,260px) rotate(-25deg)`;p.style.opacity=0};
+  BOX.forEach((r,i)=>at(t0+i*1.5,()=>{
+    const p=document.createElement('div'); p.className='pkg'; p.innerHTML=`<b>${r[1]}</b><span>${r[2]}</span><span>${r[3]} шт</span>`;
+    gate.appendChild(p);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>p.style.transform='translateX(200px)'));
+    later(720,()=>{ const ok1=C1(r); check(1,r,ok1);
+      if(!ok1){p.classList.add('no'); later(200,()=>drop(p,210)); return}
+      later(200,()=>p.style.transform='translateX(540px)');
+      later(950,()=>{ const ok2=C2(r); check(2,r,ok2);
+        if(!ok2){p.classList.add('no'); later(200,()=>drop(p,550)); return}
+        p.classList.add('ok'); sfx.ding(); later(200,()=>{p.style.transform='translateX(950px)'; later(700,()=>p.style.opacity=0)});
+      });
+    });
+  }));
+}
+
+ENGINE.boot({
+  ep:'003', lang:'SQL', progress:.06,
+  keywords:['охранник','услови','оба','обоих','одного','строк','или','ноль','молоко'],
+  reset(){
+    table($('#tb0'),'товары',['название','цена'],ROWS.map(r=>[r[1],r[2]]),[1,2]);
+    $$('#ans0 div').forEach(d=>d.classList.remove('right','wrong'));
+    $$('#gate .pkg').forEach(p=>p.remove()); $$('.guard').forEach(g=>g.classList.remove('go','stop'));
+    $('#code1').innerHTML=OLD; $('#code1').dataset.base=OLD;
+    checkTable($('#tm')); $('#tm').classList.remove('checks');
+    checkTable($('#to'));
+    $('#op').textContent='AND'; $('#op').classList.remove('strike','pulse');
+    table($('#tq'),'товары',['название','цена','остаток'],ROWS.map(r=>[r[1],r[2],r[3]]),[1,2,3]);
+    $('#why').classList.remove('show');
+  },
+  scenes:[
+    {id:'b0',min:6, run:(t,d)=>{cascade('#b0',t+.2,.3);
+       at(t+d*.25,()=>{$$('#tb0 .row:not(.head)').forEach((r,i)=>parseInt(ROWS[i][2])>200&&r.classList.add('hot')); sfx.pop()});
+       at(t+d*.35,()=>{$$('#ans0 div').forEach((e,i)=>e.classList.add(i==1?'right':'wrong')); sfx.ding(); $('#ans0cap').classList.add('show')})}},
+    {id:'h1',min:6.5, run:(t,d)=>{
+       const els=$$('#h1 .a'); [0,.05,.5,.62,.74].forEach((k,i)=>at(t+.2+d*k,()=>{els[i].classList.add('show'); i>1&&sfx.pop()}))}},
+    {id:'g1',min:9.2, run:(t,d)=>{cascade('#g1',t+.2,.4); runGuards(t+d*.4)}},
+    {id:'m1',min:7.4, run:(t,d)=>{cascade('#m1',t+.2,.4);
+       appendCode($('#code1'),'<br><span class="kw new">AND</span> <span class="new">остаток &gt; 25</span>;',t+d*.12);
+       at(t+d*.5,()=>{$('#tm').classList.add('checks'); sfx.pop()});
+       at(t+d*.72,()=>{filterRows($('#tm'),r=>C1(r)&&C2(r)); sfx.whoosh()});
+       at(t+d*.9,()=>{$('#tm .tname').textContent='результат'; sfx.ding()})}},
+    {id:'o1',min:7, run:(t,d)=>{cascade('#o1',t+.2,.4);
+       at(t+d*.2,()=>$('#op').classList.add('strike'));
+       at(t+d*.32,()=>{$('#op').textContent='OR'; $('#op').classList.remove('strike'); $('#op').classList.add('pulse'); sfx.typing()});
+       at(t+d*.6,()=>{filterRows($('#to'),r=>C1(r)||C2(r)); sfx.whoosh()});
+       at(t+d*.82,()=>{$('#to .tname').textContent='результат · 3 строки'; sfx.ding()})}},
+    {id:'t1',min:8.5, run:(t,d)=>{
+       const els=$$('#t1 .a'); [0,.04,.28,.7].forEach((k,i)=>at(t+.2+d*k,()=>els[i].classList.add('show')));
+       at(t+d*.48,()=>{$('#bad').classList.add('err'); $('#why').classList.add('show'); sfx.err()});
+       at(t+d*.78,()=>{$('#good').classList.add('good','pulse'); sfx.ding()})}},
+    {id:'f1',min:4.5, run:t=>cascade('#f1',t+.2,.5)},
+    {id:'q1',min:7.5, run:t=>cascade('#q1',t+.2,.4)},
+  ]});
+</script>
+</body>
+</html>

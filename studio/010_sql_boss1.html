@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><title>#010 · SQL · Босс-урок 1</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="engine/engine.css">
+<style>
+.trophy{font:800 30px 'JetBrains Mono';color:var(--bg);background:var(--acc);border-radius:999px;padding:10px 26px;margin-bottom:24px}
+.order{margin-top:60px;width:100%;display:flex;flex-direction:column;gap:16px}
+.order div{display:flex;align-items:center;gap:26px;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:22px 30px;transition:all .5s var(--ease)}
+.order i{font:800 34px 'JetBrains Mono';color:var(--mute);font-style:normal;width:40px}
+.order b{font:800 40px 'JetBrains Mono';color:var(--sql);width:270px}
+.order span{font:700 32px 'Manrope';color:var(--mute)}
+.order div.lit{border-color:var(--acc);box-shadow:0 0 30px rgba(245,196,81,.15)} .order div.lit i,.order div.lit span{color:var(--acc)}
+</style></head>
+<body><div id="wrap"><div id="stage"></div></div>
+<script src="engine/engine.js"></script><script src="engine/lesson.js"></script><script src="audio/010/subs.js"></script>
+<script>
+const T3={name:'товары',head:['название','цена','остаток'],rows:ROWS.map(r=>[r[1],r[2],r[3]]),grid:'2fr 1.3fr 1.3fr'};
+const F4=[0,1,3,4].map(i=>ROWS[i]);
+const STEPS=[['SELECT','что принести'],['FROM','откуда'],['WHERE','какие строки'],['ORDER BY','в каком порядке'],['LIMIT','сколько']];
+LESSON({ep:'010', progress:.20,
+  keywords:['шаг','босс','охранник','порядок','дорог','сыр','яйца'],
+  scenes:[
+    {type:'bridge',id:'b0',min:6,prev:'009',code:"SELECT имя FROM покупатели\nWHERE телефон IS NULL\nOR город = 'Сочи';",
+     table:{name:'покупатели',head:['имя','город','телефон'],rows:DB.покупатели.rows.map(r=>[r[1],r[2],r[3]]),grid:'1.2fr 1.4fr 1.4fr'},hot:[1,3],
+     answers:['1','2','3'],right:1,answerText:'Борис и Глеб'},
+    {type:'boss',id:'h1',min:8,title:'<span class="trophy">БОСС-УРОК</span><br>Всё <em>вместе</em>',
+     text:'Два <em>самых дорогих</em> товара<br>дешевле 300 ₽, которых<br>на складе <em>больше 10</em>'},
+    {type:'code',id:'m1',min:5,title:'Шаг 1: <em>что</em> принести',code:'SELECT название, цена\nFROM товары;',addAt:.15,table:T3},
+    {type:'code',id:'m2',min:7,title:'Шаг 2: <em>охранники</em>',sub:'WHERE + AND',
+     code:'{{SELECT название, цена\nFROM товары}}',add:'\n[[WHERE цена < 300]]\n[[AND остаток > 10]]',addAt:.1,table:T3,
+     steps:[{at:.62,keep:[0,1,3,4]}]},
+    {type:'code',id:'m3',min:7.5,title:'Шаг 3: <em>порядок</em> и топ-2',sub:'ORDER BY + LIMIT',
+     code:'{{SELECT название, цена\nFROM товары\nWHERE цена < 300 AND остаток > 10}}',add:'\n[[ORDER BY цена DESC]]\n[[LIMIT 2]];',addAt:.1,
+     table:{name:'после WHERE',head:['название','цена'],rows:F4.map(r=>[r[1],r[2]]),grid:'2fr 1.3fr'},
+     steps:[{at:.5,sort:[2,3,0,1]},{at:.72,keep:[0,1]},{at:.9,title:'результат: сыр и яйца'}]},
+    {type:'custom',id:'s1',min:6.5,title:'Порядок <em>всегда</em> такой',
+     html:'<div class="order" id="ord">'+STEPS.map((s,i)=>`<div class="a"><i>${i+1}</i><b>${s[0]}</b><span>${s[1]}</span></div>`).join('')+'</div>',
+     reset(){$$('#ord div').forEach(e=>e.classList.remove('lit'))},
+     run(t,d){cascade('#s1',t+.2,.25); $$('#ord > div').forEach((e,i)=>at(t+d*(.22+i*.12),()=>{e.classList.add('lit'); sfx.pop()}))}},
+    {type:'task',id:'q1',min:8,question:'Какой товар вернёт запрос?',code:"SELECT название FROM товары\nWHERE название LIKE '%о%' OR цена < 50\nORDER BY цена LIMIT 1;",
+     table:{name:'товары',head:['название','цена'],rows:ROWS.map(r=>[r[1],r[2]]),grid:'2fr 1.3fr'},
+     answers:['хлеб','молоко','кофе'],next:{num:'011',html:'<em>COUNT, SUM, AVG</em> —<br>калькулятор кассира →'}},
+  ]});
+</script></body></html>

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><title>#017 · SQL · INSERT</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="engine/engine.css">
+<style>
+.newbox{margin-top:70px;display:flex;gap:16px;justify-content:center;transition:transform 1s cubic-bezier(.65,0,.35,1),opacity .4s}
+.newbox span{background:linear-gradient(180deg,#f7c96b,#d99a2b);color:#3b2a14;border-radius:12px;padding:18px 26px;font:800 36px 'JetBrains Mono'}
+.newbox.in{transform:translateY(330px) scale(.8);opacity:0}
+.tcard .row.born{animation:born .7s var(--ease) both;background:rgba(245,196,81,.15)}
+@keyframes born{from{opacity:0;transform:translateY(-40px)}}
+</style></head>
+<body><div id="wrap"><div id="stage"></div></div>
+<script src="engine/engine.js"></script><script src="engine/lesson.js"></script><script src="audio/017/subs.js"></script>
+<script>
+const T4={name:'товары',head:['id','название','цена','остаток'],rows:ROWS,grid:'.6fr 1.6fr 1.1fr 1.2fr'};
+function addRow(sel,cells){const tb=$(sel+' .tcard')||$(sel); const r=document.createElement('div'); r.className='row born'; r.style.cssText=(tb.querySelector('.row')||{}).style?.cssText||'';
+  r.innerHTML=cells.map(c=>`<div>${c}</div>`).join(''); tb.appendChild(r); return r}
+LESSON({ep:'017', progress:.34,
+  keywords:['новый','чай','кладём','добав','порядок','столбц','insert','values'],
+  scenes:[
+    {type:'bridge',id:'b0',min:6,prev:'016',code:'-- какой столбец никогда\n-- не повторится?',
+     table:{name:'покупатели',head:['id','имя','город','телефон'],rows:DB.покупатели.rows,grid:'.6fr 1.2fr 1.3fr 1.5fr'},hot:[],
+     answers:['имя','id','город'],right:1,answerText:'id — у каждого свой'},
+    {type:'custom',id:'h1',min:7.5,title:'Привезли <em>чай</em>',sub:'99 ₽ · 25 штук. Кладём на полку',
+     html:'<div class="newbox a" id="nb"><span>чай</span><span>99 ₽</span><span>25</span></div>'+tableHTML(T4,'t17'),
+     reset(){$('#nb').classList.remove('in'); $$('#t17 .born').forEach(e=>e.remove())},
+     run(t,d){cascade('#h1',t+.2,.4); at(t+d*.55,()=>{$('#nb').classList.add('in'); sfx.whoosh()});
+       at(t+d*.7,()=>{addRow('#t17',[6,'чай',99,25]); sfx.pop()})}},
+    {type:'code',id:'m1',min:8,title:'<em>INSERT</em> = положить',sub:'куда и что',
+     code:"[[INSERT INTO]] товары\n  (id, название, цена, остаток)\n[[VALUES]] (6, 'чай', 99, 25);",addAt:.1},
+    {type:'code',id:'m2',min:6.5,title:'Проверяем',code:'SELECT * FROM товары;',addAt:.1,table:T4,
+     steps:[{at:.45,fn(){addRow('#m2',[6,'чай',99,25]); sfx.ding()}}],
+     reset(){$$('#m2 .born').forEach(e=>e.remove())}},
+    {type:'trap',id:'t1',min:9,rule:'Значения — <em>в том же порядке</em>,<br>что столбцы',
+     bad:"INSERT INTO товары (название, цена)\nVALUES (99, 'чай')",why:'→ цена «чай»? ошибка типа',good:"INSERT INTO товары (название, цена)\nVALUES ('чай', 99)"},
+    {type:'final',id:'f1',min:4.5,lines:['<span class="mono" style="color:var(--sql)">INSERT INTO</span>','— <em>положить</em> новую строку'],sub:'Столбцы и VALUES — в одном порядке'},
+    {type:'task',id:'q1',min:7.5,question:'Что вернёт COUNT(*)?',code:"INSERT INTO товары\nVALUES (6, 'чай', 99, 25);\nSELECT COUNT(*) FROM товары;",
+     table:T4,answers:['5','6','7'],next:{num:'018',html:'<em>UPDATE</em> —<br>меняем ценник →'}},
+  ]});
+</script></body></html>

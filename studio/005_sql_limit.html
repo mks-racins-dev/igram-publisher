@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><title>#005 · SQL · LIMIT</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="engine/engine.css">
+<style>
+.vitrine{position:absolute;left:22px;top:-18px;width:552px;height:252px;border:3px solid var(--acc);border-radius:18px;box-shadow:0 0 40px rgba(245,196,81,.3);opacity:0;transition:opacity .6s}
+.vitrine.show{opacity:1}
+.vitrine::before{content:"ВИТРИНА · 3 МЕСТА";position:absolute;left:0;right:0;top:-44px;text-align:center;font:800 24px 'JetBrains Mono';color:var(--acc)}
+</style></head>
+<body><div id="wrap"><div id="stage"></div></div>
+<script src="engine/engine.js"></script><script src="engine/lesson.js"></script><script src="audio/005/subs.js"></script>
+<script>
+const BYDESC=[2,3,4,0,1].map(i=>ROWS[i]);
+LESSON({ep:'005', progress:.10,
+  keywords:['витрин','дорог','три','топ','сорт','режь','отрезает'],
+  scenes:[
+    {type:'bridge',id:'b0',min:6,prev:'004',code:'SELECT название FROM товары\nORDER BY остаток DESC;',
+     table:{name:'товары',head:['название','остаток'],rows:ROWS.map(r=>[r[1],r[3]]),grid:'2fr 1.3fr'},hot:[4],
+     answers:['яйца','молоко','кофе'],right:0,answerText:'яйца — 40 шт'},
+    {type:'boss',id:'h1',min:6,title:'Только <em>три</em>',text:'На витрину влезает <em>три товара</em>.<br>Нужны самые дорогие!',
+     html:'<div class="shelfrow a" style="margin-top:110px">'+boxes(BYDESC.map(r=>[r[1],r[2]]))+'</div>'},
+    {type:'custom',id:'g1',min:7.5,title:'<em>LIMIT</em> = витрина',sub:'Сколько мест — столько товаров',
+     html:'<div class="shelfrow a" id="sh5" style="margin-top:130px"></div>',
+     reset(){$('#sh5').innerHTML=boxes(BYDESC.map(r=>[r[1],r[2]]))+'<div class="vitrine" id="vit"></div>'},
+     run(t,d){cascade('#g1',t+.2,.4);
+       at(t+d*.3,()=>{$('#vit').classList.add('show'); sfx.pop()});
+       at(t+d*.45,()=>{$$('#sh5 .bx2').forEach((b,i)=>b.classList.add(i<3?'on':'out')); sfx.err()})}},
+    {type:'code',id:'m1',min:8,title:'Добавляем <em>LIMIT</em>',sub:'в самый конец запроса',
+     code:'{{SELECT название, цена\nFROM товары\nORDER BY цена DESC}}',add:'\n[[LIMIT 3]];',addAt:.35,
+     table:{name:'товары · от дорогих',head:['название','цена'],rows:BYDESC.map(r=>[r[1],r[2]]),grid:'2fr 1.3fr'},
+     steps:[{at:.62,keep:[0,1,2]},{at:.85,title:'витрина: топ-3'}]},
+    {type:'trap',id:'t1',min:8.5,rule:'<span class="mono" style="color:var(--sql)">LIMIT</span> режет,<br>но <em>не сортирует</em>',
+     bad:'SELECT название FROM товары\nLIMIT 3',why:'→ какие-то 3, не самые дорогие',
+     good:'SELECT название FROM товары\nORDER BY цена DESC\nLIMIT 3'},
+    {type:'final',id:'f1',min:4.5,lines:['<span class="mono" style="color:var(--sql)">LIMIT</span> — <em>сколько показать</em>','Сначала <em>сортируй</em>,<br>потом режь'],
+     sub:'ORDER BY → LIMIT'},
+    {type:'task',id:'q1',min:7.5,question:'Какой товар вернёт запрос?',code:'SELECT название FROM товары\nORDER BY цена\nLIMIT 1;',
+     table:{name:'товары',head:['название','цена'],rows:ROWS.map(r=>[r[1],r[2]]),grid:'2fr 1.3fr'},
+     answers:['хлеб','молоко','кофе'],next:{num:'006',html:'<em>DISTINCT</em> —<br>убираем повторы →'}},
+  ]});
+</script></body></html>

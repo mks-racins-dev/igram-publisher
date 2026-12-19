@@ -1,9 +1,14 @@
-bin/
-obj/
-.vs/
-*.user
+# secrets
 .env
-posted.json
 client_secret*.json
 youtube_token.json
-youtube_posted.json
+
+# build
+program/bin/
+program/obj/
+.vs/
+*.user
+
+# studio temp
+studio/out/
+__pycache__/

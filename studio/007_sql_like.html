@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><title>#007 · SQL · LIKE</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="engine/engine.css">
+<style>
+.search{margin-top:70px;width:80%;background:#0f131d;border:2px solid var(--acc);border-radius:20px;padding:24px 30px;display:flex;gap:18px;align-items:center;font:800 44px 'JetBrains Mono'}
+.search svg{flex:none}
+.search .pct{color:var(--acc)}
+.tag2 u{text-decoration:none;color:var(--acc)}
+</style></head>
+<body><div id="wrap"><div id="stage"></div></div>
+<script src="engine/engine.js"></script><script src="engine/lesson.js"></script><script src="audio/007/subs.js"></script>
+<script>
+const NAMES=ROWS.map(r=>r[1]);
+const ICON='<svg width="40" height="40" viewBox="0 0 40 40"><circle cx="17" cy="17" r="11" stroke="#7C859C" stroke-width="4" fill="none"/><path d="M26 26l9 9" stroke="#7C859C" stroke-width="4" stroke-linecap="round"/></svg>';
+LESSON({ep:'007', progress:.14,
+  keywords:['шаблон','процент','любые','букв','начинается','like','ноль','кофе'],
+  scenes:[
+    {type:'bridge',id:'b0',min:5.5,prev:'006',code:'SELECT DISTINCT город\nFROM покупатели\nWHERE id > 2;',
+     table:{name:'покупатели',head:['id','город'],rows:DB.покупатели.rows.map(r=>[r[0],r[2]]),grid:'.6fr 2fr'},hot:[2,3,4],
+     answers:['2','3','4'],right:1,answerText:'3 города'},
+    {type:'boss',id:'h1',min:6,title:'Как там <em>его</em>?',text:'Какие товары начинаются<br>на букву <em>«к»</em>? Не помню названия',
+     html:'<div class="cap a" style="margin-top:80px;color:var(--mute)">Точного названия нет —<br>WHERE с «=» не поможет</div>'},
+    {type:'custom',id:'g1',min:8,title:'<em>LIKE</em> = поиск<br>по шаблону',sub:'% — любые буквы дальше',
+     html:'<div class="search a">'+ICON+'<span id="q7"></span></div><div class="tags a" id="tg7" style="margin-top:40px"></div>',
+     reset(){$('#q7').innerHTML=''; $('#tg7').innerHTML=NAMES.map(n=>`<div class="tag2">${n}</div>`).join('')},
+     run(t,d){cascade('#g1',t+.2,.4);
+       typeCode($('#q7'),'к<span class="pct">%</span>',t+d*.3,6);
+       at(t+d*.55,()=>{$$('#tg7 .tag2').forEach((e,i)=>{if(NAMES[i].startsWith('к')){e.classList.add('hot');e.innerHTML='<u>к</u>'+NAMES[i].slice(1)}else e.classList.add('dim')}); sfx.ding()})}},
+    {type:'code',id:'m1',min:7.5,title:'Пишем <em>LIKE</em>',sub:'вместо знака «=»',
+     code:"{{SELECT название\nFROM товары}}",add:"\n[[WHERE название LIKE 'к%']];",addAt:.15,
+     table:{name:'товары',head:['название'],rows:NAMES.map(n=>[n]),grid:'1fr'},
+     steps:[{at:.6,keep:[2]},{at:.85,title:'результат: кофе'}]},
+    {type:'trap',id:'t1',min:9,rule:'<span class="mono" style="color:var(--acc)">%</span> работает<br>только с <span class="mono" style="color:var(--sql)">LIKE</span>',
+     bad:"SELECT название FROM товары\nWHERE название = 'к%'",why:'→ 0 строк: ищет буквально «к%»',
+     good:"SELECT название FROM товары\nWHERE название LIKE 'к%'"},
+    {type:'final',id:'f1',min:4.5,lines:['<span class="mono" style="color:var(--sql)">LIKE</span> — <em>по шаблону</em>','<span class="mono" style="color:var(--acc)">%</span> — <em>любые буквы</em>'],
+     sub:"'к%' — начинается на «к» · '%к' — заканчивается"},
+    {type:'task',id:'q1',min:7.5,code:"SELECT название FROM товары\nWHERE название LIKE '%о%';",
+     table:{name:'товары',head:['название'],rows:NAMES.map(n=>[n]),grid:'1fr'},
+     answers:['1','2','3'],next:{num:'008',html:'<em>IN</em> и <em>BETWEEN</em> —<br>список и «от и до» →'}},
+  ]});
+</script></body></html>

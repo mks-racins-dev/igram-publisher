@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><title>#015 · Виды баз данных</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="engine/engine.css">
+<style>
+.two{margin-top:50px;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start}
+.col h3{font:800 32px 'Manrope';margin:0 0 16px;text-align:center}
+.rc2{background:#f3ead2;color:#3b2a14;border-radius:10px;padding:14px 18px;margin-bottom:12px;font:700 26px 'JetBrains Mono';display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.rc2 small{color:#8a7445;font:700 20px 'Manrope'}
+.cd{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:14px 18px;margin-bottom:12px;font:700 25px 'Manrope'}
+.cd b{display:block;font:800 28px 'Manrope';color:#4FD1C5;margin-bottom:4px}
+.cd span{display:block;color:var(--mute)} .cd span i{font-style:normal;color:var(--text)}
+.cd:nth-child(2){transform:rotate(-2deg)} .cd:nth-child(3){transform:rotate(1.5deg) translateX(10px)} .cd:nth-child(4){transform:rotate(-1deg)}
+.pros{margin-top:50px;width:100%;display:flex;flex-direction:column;gap:20px}
+.pros div{display:flex;gap:22px;align-items:center;background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:24px 28px;font:700 34px 'Manrope'}
+.pros b{flex:none;width:56px;height:56px;border-radius:14px;background:var(--sql);color:var(--bg);display:grid;place-items:center;font:800 30px 'JetBrains Mono'}
+.doc{margin-top:40px;width:100%;display:flex;flex-direction:column;gap:20px}
+.doc pre{margin:0;background:#0f131d;border:1.5px solid var(--line);border-radius:18px;padding:22px 30px;font:600 30px/1.45 'JetBrains Mono';color:var(--text)}
+.doc .k{color:#4FD1C5} .doc .s{color:var(--acc)}
+.pick{margin-top:60px;width:100%;display:flex;flex-direction:column;gap:22px}
+.pick div{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:26px 30px}
+.pick b{display:block;font:800 40px 'JetBrains Mono';margin-bottom:8px} .pick span{font:600 30px 'Manrope';color:var(--mute)}
+</style></head>
+<body><div id="wrap"><div id="stage"></div></div>
+<script src="engine/engine.js"></script><script src="engine/lesson.js"></script><script src="audio/015/subs.js"></script>
+<script>
+const CH=DB.чеки.rows;
+LESSON({ep:'015', progress:.30,
+  keywords:['реляционн','нереляционн','nosql','sql','одинаков','свои','карточк','чек','таблиц','связ','документ'],
+  scenes:[
+    {type:'bridge',id:'b0',min:6,prev:'014',code:"-- телефон: '+7 901 000-00-01'",
+     table:{name:'покупатели',head:['имя','телефон'],rows:DB.покупатели.rows.map(r=>[r[1],r[3]]),grid:'1.4fr 2fr'},hot:[0,2,4],
+     answers:['INTEGER','TEXT','DATE'],right:1,answerText:'TEXT — там плюс и пробелы'},
+    {type:'custom',id:'h1',min:9,title:'Данные <em>бывают</em> разные',
+     html:'<div class="two"><div class="col"><h3 class="a" style="color:var(--sql)">одинаковые поля</h3>'+
+       CH.slice(0,3).map(r=>`<div class="rc2 a"><small>дата</small><small>сумма</small><span>${r[2]}</span><span>${r[3]} ₽</span></div>`).join('')+
+       '</div><div class="col"><h3 class="a" style="color:#4FD1C5">у каждого свои</h3>'+
+       '<div class="cd a"><b>телефон</b><span>экран <i>6.1″</i></span><span>память <i>128 ГБ</i></span></div>'+
+       '<div class="cd a"><b>футболка</b><span>размер <i>M</i></span><span>цвет <i>чёрный</i></span></div>'+
+       '<div class="cd a"><b>книга</b><span>автор <i>Пушкин</i></span></div></div></div>',
+     run(t,d){cascade('#h1',t+.2,d*.06)}},
+    {type:'custom',id:'g1',min:7.5,title:'<em>Реляционная</em> база',sub:'SQL · PostgreSQL, MySQL',
+     html:plainTable('чеки',['id','дата','покупатель_id','сумма'],CH.map(r=>[r[0],r[2],r[1],r[3]]),'.6fr 1.2fr 1.9fr 1.2fr')+
+       '<div class="cap a" style="margin-top:30px">Строгие столбцы, одни и те же для всех строк</div>',
+     run(t){cascade('#g1',t+.2,.5)}},
+    {type:'custom',id:'w1',min:8,title:'Почему её <em>чаще</em>?',
+     html:'<div class="pros"><div class="a"><b>1</b>Точно: база проверяет каждое значение</div><div class="a"><b>2</b>Связи: чек → покупатель → товар</div><div class="a"><b>3</b>Один язык SQL — во всех компаниях</div></div>',
+     run(t,d){cascade('#w1',t+.2,d*.2)}},
+    {type:'custom',id:'n1',min:8.5,title:'<em>Нереляционная</em> база',sub:'NoSQL · MongoDB — карточки',
+     html:'<div class="doc"><pre class="a">{ <span class="k">"товар"</span>: <span class="s">"телефон"</span>,\n  <span class="k">"экран"</span>: <span class="s">"6.1″"</span>, <span class="k">"память"</span>: <span class="s">128</span> }</pre>'+
+       '<pre class="a">{ <span class="k">"товар"</span>: <span class="s">"футболка"</span>,\n  <span class="k">"размер"</span>: <span class="s">"M"</span>, <span class="k">"цвет"</span>: <span class="s">"чёрный"</span> }</pre>'+
+       '<pre class="a">{ <span class="k">"товар"</span>: <span class="s">"книга"</span>, <span class="k">"автор"</span>: <span class="s">"Пушкин"</span> }</pre></div>',
+     run(t,d){cascade('#n1',t+.2,d*.15)}},
+    {type:'custom',id:'f1',min:7.5,title:'Что <em>выбрать</em>?',
+     html:'<div class="pick"><div class="a"><b style="color:var(--sql)">SQL</b><span>чеки, склад, зарплаты, банк —<br>поля у всех одинаковые</span></div>'+
+       '<div class="a"><b style="color:#4FD1C5">NoSQL</b><span>каталог, профили, отзывы —<br>у каждой записи свои поля</span></div></div>',
+     run(t,d){cascade('#f1',t+.2,d*.3)}},
+    {type:'task',id:'q1',min:7.5,question:'Какая база для чеков магазина?',code:'-- у каждого чека: id, дата,\n-- покупатель_id, сумма',
+     table:{name:'чеки',head:['id','покупатель_id','сумма'],rows:CH.map(r=>[r[0],r[1],r[3]]),grid:'.7fr 1.8fr 1.4fr'},
+     answers:['SQL','NoSQL'],next:{num:'016',html:'<em>PRIMARY KEY</em> —<br>паспорт строки →'}},
+  ]});
+</script></body></html>

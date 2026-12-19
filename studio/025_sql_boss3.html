@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><title>#025 · SQL · Финальный босс → Middle</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="engine/engine.css">
+<style>
+.trophy{font:800 30px 'JetBrains Mono';color:var(--bg);background:var(--acc);border-radius:999px;padding:10px 26px}
+.skills{margin-top:50px;width:100%;display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
+.skills span{font:800 30px 'JetBrains Mono';color:var(--sql);background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:12px 20px;opacity:0;transform:scale(.6);transition:all .45s var(--ease)}
+.skills span.on{opacity:1;transform:none;border-color:var(--acc)}
+.lvl{margin-top:70px;font:800 130px 'JetBrains Mono';color:var(--acc);text-shadow:0 0 60px rgba(245,196,81,.5);opacity:0;transform:scale(.4);transition:all .9s cubic-bezier(.2,1.6,.4,1)}
+.lvl.on{opacity:1;transform:none}
+</style></head>
+<body><div id="wrap"><div id="stage"></div></div>
+<script src="engine/engine.js"></script><script src="engine/lesson.js"></script><script src="audio/025/subs.js"></script>
+<script>
+const NAME={1:'Аня',2:'Борис',3:'Вика',4:'Глеб',5:'Даша'};
+const CH=DB.чеки.rows;
+const J={name:'чеки ⋈ покупатели',head:['имя','сумма'],rows:CH.map(r=>[NAME[r[1]],r[3]]),grid:'1.5fr 1.5fr'};
+const SK=['SELECT','WHERE','AND/OR','ORDER BY','LIMIT','DISTINCT','LIKE','IN','NULL','COUNT','SUM','GROUP BY','HAVING','типы','NoSQL','PRIMARY KEY','INSERT','UPDATE','DELETE','FOREIGN KEY','JOIN','LEFT JOIN','подзапросы'];
+LESSON({ep:'025', progress:.50,
+  keywords:['босс','лучший','аня','middle','junior','умеешь','поздравля','город'],
+  scenes:[
+    {type:'bridge',id:'b0',min:6,prev:'024',code:'SELECT имя FROM покупатели\nWHERE id IN (SELECT покупатель_id\n  FROM чеки WHERE сумма > 300);',
+     table:{name:'чеки',head:['покупатель_id','сумма'],rows:CH.map(r=>[r[1],r[3]]),grid:'1.8fr 1.4fr'},hot:[0,2,3],
+     answers:['1','2','3'],right:1,answerText:'2 — Аня и Даша'},
+    {type:'boss',id:'h1',min:7,title:'<span class="trophy">ФИНАЛЬНЫЙ БОСС</span>',text:'Кто наш <em>лучший</em> покупатель?<br>Имя и сколько потратил'},
+    {type:'code',id:'m1',min:8,title:'1. <em>Склеиваем</em>',sub:'JOIN — чтобы было имя',
+     code:'SELECT имя, SUM(сумма)\nFROM чеки\n[[JOIN покупатели]]\n  [[ON чеки.покупатель_id = покупатели.id]]',addAt:.08,table:J,steps:[{at:.7,hot:[0,1]}]},
+    {type:'code',id:'m2',min:9,title:'2. <em>Группы</em> и топ-1',sub:'GROUP BY + ORDER BY + LIMIT',
+     code:'{{SELECT имя, SUM(сумма) FROM чеки JOIN …}}',add:'\n[[GROUP BY имя]]\n[[ORDER BY SUM(сумма) DESC]]\n[[LIMIT 1]];',addAt:.08,
+     table:{name:'по покупателям',head:['имя','SUM'],rows:[['Борис','164'],['Аня','1 630'],['Вика','89'],['Даша','349']],grid:'1.5fr 1.5fr'},
+     steps:[{at:.55,sort:[1,3,0,2]},{at:.72,keep:[0]},{at:.86,title:'Аня — 1 630 ₽'}]},
+    {type:'custom',id:'s1',min:7,title:'Ты <em>уже</em> умеешь',
+     html:'<div class="skills" id="sk">'+SK.map(s=>`<span>${s}</span>`).join('')+'</div>',
+     reset(){$$('#sk span').forEach(e=>e.classList.remove('on'))},
+     run(t,d){cascade('#s1',t+.2,.3); $$('#sk span').forEach((e,i)=>at(t+d*(.12+i*.028),()=>{e.classList.add('on'); i%4||sfx.pop()}))}},
+    {type:'custom',id:'f1',min:5.5,style:'justify-content:center',title:'Junior — <em>пройден</em>',
+     html:'<div class="lvl" id="lv">MIDDLE</div>',
+     reset(){$('#lv').classList.remove('on')},
+     run(t,d){cascade('#f1',t+.2,.4); at(t+d*.4,()=>{$('#lv').classList.add('on'); sfx.ding()})}},
+    {type:'task',id:'q1',min:8,code:'SELECT город, SUM(сумма) FROM чеки\nJOIN покупатели ON …\nGROUP BY город\nHAVING SUM(сумма) > 300;',
+     table:{name:'чеки ⋈ покупатели',head:['город','сумма'],rows:CH.map(r=>[{1:'Москва',2:'Казань',3:'Москва',5:'Казань'}[r[1]],r[3]]),grid:'1.5fr 1.5fr'},
+     answers:['1','2','3'],next:{num:'026',html:'<em>Сезон 2 · Middle</em> —<br>оконные функции →'}},
+  ]});
+</script></body></html>
