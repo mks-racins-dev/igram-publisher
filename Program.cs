@@ -29,7 +29,9 @@ namespace IgPublisher;
 internal static class Program
 {
     private const string ApiVersion = "v23.0";
-    private const string GraphBase = "https://graph.instagram.com/" + ApiVersion;
+    // graph.instagram.com for Instagram Login tokens (IGAA...), graph.facebook.com for Facebook Login tokens (EAA...).
+    private static string GraphBase = "https://graph.instagram.com/" + ApiVersion;
+    private static bool FacebookToken;
     private const string RuploadBase = "https://rupload.facebook.com/ig-api-upload/" + ApiVersion;
     private const int MaxCaptionLength = 2200;
 
@@ -68,7 +70,8 @@ internal static class Program
                 return 0;
             }
 
-            var token = Require(env, "IG_TOKEN");
+            var token = CleanToken(Require(env, "IG_TOKEN"));
+            DescribeToken(token);
             Http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
             var userId = env.TryGetValue("IG_USER_ID", out var id) && id.Length > 0 ? id : await GetUserIdAsync();
 
@@ -228,8 +231,59 @@ internal static class Program
         return new PostedEntry(mediaId, permalink, DateTimeOffset.Now);
     }
 
+    private static string CleanToken(string raw)
+    {
+        // Strip whitespace, line breaks and quotes that often sneak in when copying.
+        var t = new string(raw.Where(c => !char.IsWhiteSpace(c) && c != '"' && c != '\'').ToArray());
+        if (t.StartsWith("Bearer", StringComparison.OrdinalIgnoreCase)) t = t[6..];
+        return t;
+    }
+
+    private static void DescribeToken(string token)
+    {
+        var prefix = token.Length >= 4 ? token[..4] : token;
+        Console.WriteLine($"Токен: {prefix}…, длина {token.Length}");
+
+        if (token.StartsWith("EAA", StringComparison.Ordinal))
+        {
+            FacebookToken = true;
+            GraphBase = "https://graph.facebook.com/" + ApiVersion;
+            Console.WriteLine("Тип: Facebook Login (EAA…) → graph.facebook.com. Нужен Instagram-аккаунт, привязанный к странице Facebook.");
+        }
+        else if (token.StartsWith("IG", StringComparison.Ordinal))
+        {
+            Console.WriteLine("Тип: Instagram Login (IG…) → graph.instagram.com.");
+        }
+        else
+        {
+            Console.WriteLine("Внимание: токен не похож ни на IGAA…, ни на EAA…. Возможно, скопирован не токен (App Secret / App ID) или не целиком.");
+        }
+
+        if (token.Length < 100)
+            Console.WriteLine("Внимание: токен подозрительно короткий (обычно 150–250 символов).");
+    }
+
     private static async Task<string> GetUserIdAsync()
     {
+        if (FacebookToken)
+        {
+            // Facebook Login: find the Instagram business account linked to one of the user's Pages.
+            using var pages = await GetJsonAsync($"{GraphBase}/me/accounts?fields=name,instagram_business_account{{id,username}}");
+            foreach (var page in pages.RootElement.GetProperty("data").EnumerateArray())
+            {
+                if (page.TryGetProperty("instagram_business_account", out var ig))
+                {
+                    var igId = ig.GetProperty("id").GetString()!;
+                    var igName = ig.TryGetProperty("username", out var n) ? n.GetString() : "?";
+                    Console.WriteLine($"Аккаунт: {igName} ({igId}), страница: {page.GetProperty("name").GetString()}");
+                    return igId;
+                }
+            }
+            throw new InvalidOperationException(
+                "Токен Facebook Login, но ни к одной странице Facebook не привязан Instagram-аккаунт. " +
+                "Либо привяжи anyone_cancode к странице, либо сгенерируй токен Instagram Login (IGAA…) и вставь его в IG_TOKEN.");
+        }
+
         using var me = await GetJsonAsync($"{GraphBase}/me?fields=user_id,username");
         var id = me.RootElement.TryGetProperty("user_id", out var uid) ? uid.ToString() : me.RootElement.GetProperty("id").GetString()!;
         var name = me.RootElement.TryGetProperty("username", out var un) ? un.GetString() : "?";
