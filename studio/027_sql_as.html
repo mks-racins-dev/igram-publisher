@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><title>#027 · SQL · AS</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="engine/engine.css">
+</head>
+<body><div id="wrap"><div id="stage"></div></div>
+<script src="engine/engine.js"></script><script src="engine/lesson.js"></script><script src="audio/027/subs.js"></script>
+<script>
+const CH=DB.чеки.rows;
+LESSON({ep:'027', progress:.54,
+  keywords:['наклейк','имя','выручк','переклеи','шифр','настоящ'],
+  scenes:[
+    {type:'bridge',id:'b0',min:6,prev:'026',code:'SELECT id, COUNT(*) OVER ()\nFROM чеки;',
+     table:{name:'результат',head:['id','COUNT OVER'],rows:CH.map(r=>[r[0],'5']),grid:'1fr 1.5fr'},hot:[0,1,2,3,4],
+     answers:['1','5','6'],right:1,answerText:'5 — строки остаются'},
+    {type:'boss',id:'h1',min:6,title:'Отчёт <em>начальнику</em>',text:'Что такое <em>«SUM(сумма)»</em>?<br>Я ничего не понял.',
+     html:plainTable('результат',['SUM(сумма)'],[['2 232']],'1fr')},
+    {type:'code',id:'p1',min:6,title:'Названия <em>как шифр</em>',
+     code:'SELECT COUNT(*), AVG(сумма)\nFROM чеки;',table:{name:'результат',head:['COUNT(*)','AVG(сумма)'],rows:[['5','446']],grid:'1fr 1fr'},
+     steps:[{at:.6,fn:tb=>{tb.classList.add('err'); sfx.err()}}]},
+    {type:'cards',id:'t1',min:7.46,title:'Переклеить <em>наклейку</em>',sub:'данные те же, имя новое',
+     items:[['SUM(сумма)','?'],['COUNT(*)','?'],['AVG(сумма)','?']],note:'это делает AS',
+     steps:[{at:.45,i:[0,1,2],cls:'on',text:['выручка','чеков','средний'],gap:.1}]},
+    {type:'code',id:'m1',min:7,title:'Пишем <em>AS</em>',sub:'и новое имя',
+     code:'SELECT SUM(сумма) [[AS выручка]]\nFROM чеки;',addAt:.08,table:{name:'результат',head:['SUM(сумма)'],rows:[['2 232']],grid:'1fr'},
+     steps:[{at:.6,fn:tb=>{tb.querySelector('.row.head div').innerHTML='<b style="color:var(--acc)">выручка</b>'; sfx.ding()}}]},
+    {type:'code',id:'m2',min:6,title:'С <em>любым</em> столбцом',
+     code:'SELECT город [[AS откуда]],\n  COUNT(*) [[AS покупателей]]\nFROM покупатели GROUP BY город;',addAt:.08,
+     table:{name:'результат',head:['откуда','покупателей'],rows:[['Москва','2'],['Казань','2'],['Сочи','1']],grid:'1.5fr 1.5fr'}},
+    {type:'trap',id:'l1',min:7.5,rule:'Новое имя появляется <em>в конце</em>.<br>В WHERE его ещё нет',
+     bad:'SELECT название, цена AS руб\nFROM товары WHERE руб > 100',why:'→ ошибка: столбца «руб» нет',good:'SELECT название, цена AS руб\nFROM товары WHERE цена > 100'},
+    {type:'final',id:'f1',min:3.5,lines:['<em>AS</em> — новая наклейка','для ответа'],sub:'данные не меняются, только имя'},
+    {type:'task',id:'q1',min:8.96,question:'Как назовётся первый столбец?',code:'SELECT название AS товар,\n  цена AS руб\nFROM товары LIMIT 2;',
+     answers:['название','товар','руб'],next:{num:'028',html:'<em>CASE</em> —<br>дорого или дёшево →'}},
+  ]});
+</script></body></html>

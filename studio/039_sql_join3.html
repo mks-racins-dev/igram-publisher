@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><title>#039 · SQL · JOIN трёх таблиц</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="engine/engine.css">
+</head>
+<body><div id="wrap"><div id="stage"></div></div>
+<script src="engine/engine.js"></script><script src="engine/lesson.js"></script><script src="audio/039/subs.js"></script>
+<script>
+const SL=[[1,1,2],[1,2,1],[2,1,1],[3,3,2],[3,4,1],[4,3,1],[5,5,1]];
+const TN=Object.fromEntries(ROWS.map(r=>[r[0],r[1]]));
+LESSON({ep:'039', progress:.78,
+  keywords:['цепочк','молни','продаж','три','второй','каждой','что купила'],
+  scenes:[
+    {type:'bridge',id:'b0',min:7.14,prev:'038',code:'SELECT н.имя, д.имя FROM покупатели AS н\nLEFT JOIN покупатели AS д ON …;',
+     table:{name:'результат',head:['имя','друг'],rows:[['Аня','NULL'],['Борис','Аня'],['Вика','Аня'],['Глеб','Вика'],['Даша','NULL']],grid:'1.5fr 1.5fr'},hot:[0,4],
+     answers:['3','4','5'],right:2,answerText:'5 — LEFT никого не теряет'},
+    {type:'boss',id:'h1',min:7.64,title:'Что купила <em>Аня</em>?',text:'Мне нужны <em>названия</em> товаров,<br>а не номера.',
+     html:plainTable('продажи',['чек_id','товар_id','кол-во'],SL,'1fr 1fr 1fr')},
+    {type:'cards',id:'t1',min:9.14,title:'Цепочка из <em>двух молний</em>',sub:'чек → продажи → товар',
+     items:[['чек #1 · Аня','?'],['продажа: товар 1','?'],['товары: id 1','?']],note:'каждая молния — свой JOIN',
+     steps:[{at:.3,i:[0],cls:'on',text:['→ продажи']},{at:.45,i:[1],cls:'on',text:['→ товары']},{at:.6,i:[2],cls:'on',text:['молоко'],sound:'ding'}]},
+    {type:'code',id:'m1',min:11.14,title:'Два <em>JOIN</em> подряд',
+     code:'SELECT т.название, п.количество\nFROM чеки AS ч\n[[JOIN продажи AS п ON п.чек_id = ч.id]]\n[[JOIN товары AS т ON т.id = п.товар_id]]\nWHERE ч.покупатель_id = 1;',addAt:.06,
+     table:{name:'результат',head:['название','кол-во'],rows:[['молоко','2'],['хлеб','1'],['кофе','2'],['сыр','1']],grid:'2fr 1fr'},steps:[{at:.75,title:'покупки Ани'}]},
+    {type:'trap',id:'l1',min:9.14,rule:'У <em>каждого</em> JOIN своё ON.<br>Иначе всё склеится со всем',
+     bad:'JOIN продажи AS п ON п.чек_id = ч.id\nJOIN товары AS т',why:'→ ошибка: нет ON',good:'JOIN продажи AS п ON п.чек_id = ч.id\nJOIN товары AS т ON т.id = п.товар_id'},
+    {type:'final',id:'f1',min:4.64,lines:['Три таблицы —','<em>два JOIN</em>'],sub:'у каждого свой ON'},
+    {type:'task',id:'q1',min:9.64,code:"SELECT п.чек_id FROM продажи AS п\nJOIN товары AS т ON т.id = п.товар_id\nWHERE т.название = 'кофе';",
+     table:{name:'продажи + товары',head:['чек_id','товар_id','товар'],rows:SL.map(r=>[r[0],r[1],TN[r[1]]]),grid:'1fr 1fr 1.4fr'},
+     answers:['1','2','3'],next:{num:'040',html:'<em>Босс-урок 5</em> —<br>рейтинг покупателей →'}},
+  ]});
+</script></body></html>

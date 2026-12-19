@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><title>#029 · SQL · COALESCE</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="engine/engine.css">
+</head>
+<body><div id="wrap"><div id="stage"></div></div>
+<script src="engine/engine.js"></script><script src="engine/lesson.js"></script><script src="engine/people.js"></script><script src="audio/029/subs.js"></script>
+<script>
+const P=DB.покупатели.rows;
+const PT=(h,f)=>({name:'результат',head:['имя',h],rows:P.map(r=>[r[1],f(r)]),grid:'1.3fr 2fr'});
+const KID=person({kid:true,hair:'#d9a441',shirt:'#3f7fbf',mood:'sad'});
+const WHO=[['мама',person({long:true,hair:'#7a3b1e',shirt:'#b0507a'}),'не берёт'],['папа',person({hair:'#2b2b2b',shirt:'#4a7a50'}),'не берёт'],['бабушка',person({long:true,grey:true,hair:'#c9c9c9',shirt:'#8a5ab0'}),'«Уже бегу!»']];
+LESSON({ep:'029', progress:.58,
+  keywords:['садик','звонит','берёт','бабушка','бегу','первое','пуст','запасн','NULL','текст'],
+  scenes:[
+    {type:'bridge',id:'b0',min:6.18,prev:'028',code:"SELECT название, CASE\n  WHEN остаток < 20 THEN 'мало'\n  ELSE 'ок' END FROM товары;",
+     table:{name:'результат',head:['название','ярлык'],rows:ROWS.map(r=>[r[1],+r[3]<20?'мало':'ок']),grid:'1.5fr 1.5fr'},hot:[2,3],
+     answers:['1','2','3'],right:1,answerText:'2 — кофе и сыр'},
+    {type:'custom',id:'h1',min:11.15,title:'Кто заберёт <em>Петю</em>?',sub:'вечер, детский сад',
+     html:`<div class="duo a" style="margin-top:20px"><div id="h1k">${KID}</div><div class="bub">Кто за мной?</div></div><div class="calls">`+
+       WHO.map(([n,s])=>`<div class="call a">${s}<b>${n}</b><span class="cs">📞</span></div>`).join('')+'</div>',
+     reset(){$$('#h1 .call').forEach(e=>{e.classList.remove('ring','no','yes'); e.querySelector('.cs').textContent='📞'}); mood($('#h1k'),'sad')},
+     run(t,d){cascade('#h1',t+.2,.3); const C=$$('#h1 .call');
+       [.3,.5,.7].forEach((k,i)=>{at(t+d*k,()=>{C[i].classList.add('ring'); C[i].querySelector('.cs').textContent='звоним…'; sfx.pop()});
+         at(t+d*(k+.12),()=>{C[i].classList.remove('ring'); C[i].classList.add(i<2?'no':'yes'); C[i].querySelector('.cs').textContent=WHO[i][2];
+           if(i<2)sfx.err(); else {sfx.ding(); mood($('#h1k'),'wow')}})})}},
+    {type:'code',id:'t1',min:11.14,title:'Это <em>COALESCE</em>',sub:'первое непустое по списку',
+     code:"SELECT COALESCE(\n  {{NULL}}, {{NULL}}, [['бабушка']]);",addAt:.05,result:'→ <em>бабушка</em>',
+     table:{name:'звонки',head:['кто','ответ'],rows:[['мама','NULL'],['папа','NULL'],['бабушка','«бегу!»']],grid:'1.5fr 1.5fr'},
+     steps:[{at:.45,hot:[2]},{at:.72,result:true}]},
+    {type:'code',id:'m1',min:9.86,title:'А в <em>магазине</em>',sub:'у кого нет телефона?',
+     code:"SELECT имя,\n  [[COALESCE(телефон,\n    'нет телефона')]]\nFROM покупатели;",addAt:.05,
+     table:PT('телефон',r=>r[3]),steps:[{at:.35,hot:[1,3]},{at:.68,fn:tb=>{rowsOf(tb).forEach((e,i)=>{if(P[i][3]==='NULL'){e.classList.remove('hot');e.lastChild.className='';e.lastChild.innerHTML='<b style="color:var(--acc)">нет телефона</b>'}}); sfx.ding()}}]},
+    {type:'trap',id:'l1',min:8.1,rule:'Запасной вариант должен быть<br><em>того же типа</em>',
+     bad:"COALESCE(телефон, 0)",why:'→ телефон — TEXT, а 0 — число',good:"COALESCE(телефон, 'нет')"},
+    {type:'final',id:'f1',min:3.94,lines:['<em>COALESCE</em> —','запасной план'],sub:'первое непустое вместо NULL'},
+    {type:'task',id:'q1',min:8.15,question:'Какое число вернёт запрос?',code:"SELECT COUNT(*) FROM покупатели\nWHERE COALESCE(телефон, 'нет')\n  = 'нет';",
+     table:{name:'покупатели',head:['имя','телефон'],rows:P.map(r=>[r[1],r[3]]),grid:'1.3fr 2fr'},
+     answers:['1','2','3'],next:{num:'030',html:'<em>Босс-урок 4</em> —<br>отчёт для начальника →'}},
+  ]});
+</script></body></html>

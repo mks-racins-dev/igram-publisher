@@ -17,25 +17,10 @@ internal sealed class Settings
 
     public bool IsCi => Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true";
 
-    /// <summary>Public URL prefix the repo files are served from (Instagram/Threads download media from it).</summary>
-    public string MediaBaseUrl
-    {
-        get
-        {
-            if (Get("MEDIA_BASE_URL") is { } configured) return configured.TrimEnd('/');
-            var repo = Get("GITHUB_REPOSITORY") ?? DefaultRepository;
-            var gitRef = Get("GITHUB_SHA") ?? "main";
-            return $"https://raw.githubusercontent.com/{repo}/{gitRef}";
-        }
-    }
+    /// <summary>owner/name of the GitHub repository: releases with the videos live there.</summary>
+    public string Repository => Get("GITHUB_REPOSITORY") ?? DefaultRepository;
 
     public string PathOf(params string[] parts) => Path.Combine([Root, .. parts]);
-
-    public string UrlOf(string absolutePath)
-    {
-        var relative = Path.GetRelativePath(Root, absolutePath).Replace('\\', '/');
-        return $"{MediaBaseUrl}/{string.Join('/', relative.Split('/').Select(Uri.EscapeDataString))}";
-    }
 
     /// <summary>Environment variable first (CI), then .env (local). Empty values count as missing.</summary>
     public string? Get(string key)

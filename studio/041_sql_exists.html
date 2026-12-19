@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><title>#041 · SQL · EXISTS</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="engine/engine.css">
+</head>
+<body><div id="wrap"><div id="stage"></div></div>
+<script src="engine/engine.js"></script><script src="engine/lesson.js"></script><script src="audio/041/subs.js"></script>
+<script>
+const P=DB.покупатели.rows, CH=DB.чеки.rows;
+LESSON({ep:'041', progress:.82,
+  keywords:['хоть один','есть','нет','первого','останавлива','быстр','пересчит'],
+  scenes:[
+    {type:'bridge',id:'b0',min:7.45,prev:'040',code:'SELECT id, сумма - LAG(сумма)\n  OVER (ORDER BY id) FROM чеки;',
+     table:{name:'чеки',head:['id','сумма','разница'],rows:[[1,'420','NULL'],[2,'89','-331'],[3,'1 210','1 121'],[4,'349','-861'],[5,'164','-185']],grid:'.7fr 1.2fr 1.3fr'},hot:[2],
+     answers:['790','1 121','1 210'],right:1,answerText:'1 121 = 1 210 − 89'},
+    {type:'boss',id:'h1',min:6.22,title:'Есть <em>хоть один</em>?',text:'Кто хоть раз купил<br><em>больше чем на 300 ₽</em>?',
+     html:plainTable('чеки',['покупатель_id','сумма'],CH.map(r=>[r[1],r[3]]),'1.8fr 1.3fr')},
+    {type:'cards',id:'t1',min:7.72,title:'Охранник <em>с вопросом</em>',sub:'«есть хоть один?» — и дальше не ищет',
+     items:P.map(r=>[r[1],'?']),note:'это делает EXISTS',
+     steps:[{at:.35,i:[0,4],cls:'on',text:['да','да'],gap:.1},{at:.55,i:[1,2,3],cls:'off',text:['нет','нет','нет'],gap:.06,sound:'whoosh'}]},
+    {type:'code',id:'m1',min:9.72,title:'Пишем <em>EXISTS</em>',
+     code:'SELECT имя FROM покупатели AS п\nWHERE [[EXISTS (SELECT 1 FROM чеки AS ч]]\n  [[WHERE ч.покупатель_id = п.id]]\n  [[AND ч.сумма > 300)]];',addAt:.06,
+     table:{name:'покупатели',head:['id','имя'],rows:P.map(r=>[r[0],r[1]]),grid:'.7fr 2fr'},steps:[{at:.72,keep:[0,4]}]},
+    {type:'code',id:'m2',min:7.22,title:'<em>NOT EXISTS</em>',sub:'у кого нет ни одного чека',
+     code:'WHERE [[NOT EXISTS]] (SELECT 1 FROM чеки AS ч\n  WHERE ч.покупатель_id = п.id)',addAt:.06,
+     table:{name:'покупатели',head:['id','имя'],rows:P.map(r=>[r[0],r[1]]),grid:'.7fr 2fr'},steps:[{at:.65,keep:[3]}]},
+    {type:'trap',id:'l1',min:7.72,rule:'COUNT пересчитает <em>все</em> чеки.<br>EXISTS остановится на первом',
+     bad:'WHERE (SELECT COUNT(*) FROM чеки\n  WHERE …) > 0',why:'→ работает, но медленно',good:'WHERE EXISTS (SELECT 1 FROM чеки\n  WHERE …)'},
+    {type:'final',id:'f1',min:3.72,lines:['<em>EXISTS</em> —','«есть хоть один?»'],sub:'да или нет, без подсчёта'},
+    {type:'task',id:'q1',min:8.72,code:'SELECT имя FROM покупатели AS п\nWHERE NOT EXISTS (SELECT 1 FROM чеки AS ч\n  WHERE ч.покупатель_id = п.id\n  AND ч.сумма > 300);',
+     table:{name:'покупатели и их чеки',head:['id','имя','чеки'],rows:[[1,'Аня','420, 1 210'],[2,'Борис','164'],[3,'Вика','89'],[4,'Глеб','—'],[5,'Даша','349']],grid:'.6fr 1.3fr 2fr'},
+     answers:['2','3','4'],next:{num:'042',html:'<em>WITH</em> —<br>черновик на полях →'}},
+  ]});
+</script></body></html>

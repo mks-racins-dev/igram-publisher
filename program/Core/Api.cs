@@ -46,7 +46,7 @@ internal static class Api
         if (!resp.IsSuccessStatusCode)
             throw new InvalidOperationException(
                 $"{what}: ссылка не открывается ({(int)resp.StatusCode}): {url}. " +
-                "Файл должен быть запушен в публичный репозиторий. Ничего не опубликовано.");
+                "Видео должно лежать в релизе ep-NNN публичного репозитория (upload NNN). Ничего не опубликовано.");
         var size = resp.Content.Headers.ContentLength is long l ? $", {l / 1024.0 / 1024.0:F1} МБ" : "";
         Console.WriteLine($"  {what}: OK{size}");
     }

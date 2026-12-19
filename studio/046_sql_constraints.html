@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><title>#046 · SQL · Ограничения</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="engine/engine.css">
+</head>
+<body><div id="wrap"><div id="stage"></div></div>
+<script src="engine/engine.js"></script><script src="engine/lesson.js"></script><script src="audio/046/subs.js"></script>
+<script>
+LESSON({ep:'046', progress:.92,
+  keywords:['правил','приёмк','пуст','повтор','минус','отказ','проверк'],
+  scenes:[
+    {type:'bridge',id:'b0',min:6.21,prev:'045',code:"BEGIN;\nUPDATE товары SET остаток = остаток - 5\nWHERE название = 'яйца';\nROLLBACK;",
+     answers:['35','40','45'],right:1,answerText:'40 — ROLLBACK всё отменил'},
+    {type:'boss',id:'h1',min:7.04,title:'Кто это <em>ввёл</em>?!',text:'Товар без названия,<br>и цена <em>минус 50</em> рублей!',
+     html:plainTable('товары',['id','название','цена'],[[1,'молоко','89'],[6,'NULL','-50'],[7,'молоко','89']],'.7fr 2fr 1.2fr')},
+    {type:'cards',id:'t1',min:7.71,title:'Правила <em>приёмки</em>',sub:'склад не примет кривую коробку',
+     items:[['без названия','?'],['повтор «молоко»','?'],['цена −50','?'],['чай · 99','?']],
+     steps:[{at:.3,i:[0,1,2],cls:'off',text:['отказ','отказ','отказ'],gap:.08,sound:'err'},{at:.6,i:[3],cls:'on',text:['принят'],sound:'ding'}]},
+    {type:'code',id:'m1',min:10.21,title:'Правила <em>в таблице</em>',
+     code:'CREATE TABLE товары (\n  id INTEGER PRIMARY KEY,\n  название TEXT [[NOT NULL UNIQUE]],\n  цена INTEGER [[CHECK (цена > 0)]]\n);',addAt:.06},
+    {type:'code',id:'m2',min:6.71,title:'Кривая коробка — <em>отказ</em>',
+     code:"INSERT INTO товары\nVALUES (6, 'чай', -50);",addAt:.06,
+     result:'<small>ошибка</small>нарушено CHECK (цена > 0)',steps:[{at:.6,fn:()=>sfx.err()},{at:.6,result:true}]},
+    {type:'trap',id:'l1',min:8.21,rule:"Пустая строка '' — это <em>не NULL</em>.<br>NOT NULL её пропустит",
+     bad:"название TEXT NOT NULL",why:"→ '' проходит проверку",good:"название TEXT NOT NULL\n  CHECK (название <> '')"},
+    {type:'final',id:'f1',min:3.71,lines:['<em>NOT NULL · UNIQUE</em>','<em>CHECK</em>'],sub:'правила приёмки живут в базе'},
+    {type:'task',id:'q1',min:8.71,question:'Какой INSERT пройдёт?',code:"1) VALUES (6, 'чай', 0)\n2) VALUES (7, NULL, 50)\n3) VALUES (8, 'сок', 99)",
+     answers:['1','2','3'],next:{num:'047',html:'<em>VIEW</em> —<br>готовая витрина →'}},
+  ]});
+</script></body></html>

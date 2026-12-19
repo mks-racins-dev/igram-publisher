@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><title>#035 · SQL · Даты</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="engine/engine.css">
+</head>
+<body><div id="wrap"><div id="stage"></div></div>
+<script src="engine/engine.js"></script><script src="engine/lesson.js"></script><script src="audio/035/subs.js"></script>
+<script>
+const CH=DB.чеки.rows, D=r=>'2026-12-0'+r[2].slice(1,2);
+LESSON({ep:'035', progress:.70,
+  keywords:['календар','день','дни','дат','год','месяц','формат','вытащ'],
+  scenes:[
+    {type:'bridge',id:'b0',min:6.63,prev:'034',code:'SELECT COUNT(*) FROM товары\nWHERE LENGTH(название) = 4;',
+     table:{name:'товары',head:['название','букв'],rows:ROWS.map(r=>[r[1],r[1].length]),grid:'2fr 1fr'},hot:[1,2,4],
+     answers:['2','3','4'],right:1,answerText:'3 — хлеб, кофе, яйца'},
+    {type:'boss',id:'h1',min:6.63,title:'Выручка <em>по дням</em>',text:'Сколько мы заработали<br><em>в каждый день</em>?',
+     html:plainTable('чеки',['id','дата','сумма'],CH.map(r=>[r[0],D(r),r[3]]),'.7fr 2fr 1.2fr')},
+    {type:'cards',id:'t1',min:7.63,title:'Листок <em>календаря</em>',sub:'из даты вытаскиваем день',
+     items:CH.map(r=>[D(r),'?']),note:'это делает EXTRACT',
+     steps:[{at:.35,i:[0,1,2,3,4],cls:'on',text:CH.map(r=>r[2].slice(1,2)+' число'),gap:.07}]},
+    {type:'code',id:'m1',min:8.13,title:'Пишем <em>EXTRACT</em>',sub:'вытащить часть даты',
+     code:'SELECT id, [[EXTRACT(DAY FROM дата)]]\nFROM чеки;',addAt:.06,
+     table:{name:'результат',head:['id','день'],rows:CH.map(r=>[r[0],r[2].slice(1,2)]),grid:'1fr 1.5fr'}},
+    {type:'code',id:'m2',min:8.13,title:'Выручка <em>по дням</em>',sub:'вместе с GROUP BY',
+     code:'SELECT [[EXTRACT(DAY FROM дата)]] AS день,\n  SUM(сумма) FROM чеки\nGROUP BY EXTRACT(DAY FROM дата);',addAt:.06,
+     table:{name:'результат',head:['день','выручка'],rows:[['1','509'],['2','1 210'],['3','513']],grid:'1fr 1.5fr'},steps:[{at:.7,hot:[1]}]},
+    {type:'trap',id:'l1',min:8.13,rule:'Дату пиши как <em>год-месяц-день</em>.<br>Так база её точно поймёт',
+     bad:"WHERE дата = '03.12.2026'",why:'→ ошибка или 0 строк',good:"WHERE дата = '2026-12-03'"},
+    {type:'final',id:'f1',min:4.58,lines:['<em>EXTRACT</em> — вытащить','день, месяц, год'],sub:'дату пиши как 2026-12-03'},
+    {type:'task',id:'q1',min:8.63,question:'Какое число вернёт запрос?',code:"SELECT SUM(сумма) FROM чеки\nWHERE дата = '2026-12-01';",
+     table:{name:'чеки',head:['дата','сумма'],rows:CH.map(r=>[D(r),r[3]]),grid:'2fr 1.3fr'},
+     answers:['420','509','1 630'],next:{num:'036',html:'<em>UNION</em> —<br>две полки в одну →'}},
+  ]});
+</script></body></html>

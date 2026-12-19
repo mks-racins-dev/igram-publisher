@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><title>#045 · SQL · Транзакции</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="engine/engine.css">
+</head>
+<body><div id="wrap"><div id="stage"></div></div>
+<script src="engine/engine.js"></script><script src="engine/lesson.js"></script><script src="audio/045/subs.js"></script>
+<script>
+LESSON({ep:'045', progress:.90,
+  keywords:['всё или ничего','карт','свет','погас','отмен','сохран','половин'],
+  scenes:[
+    {type:'bridge',id:'b0',min:6.34,prev:'044',code:"EXPLAIN SELECT * FROM товары\nWHERE название = 'сыр';\n→ Seq Scan on товары",
+     answers:['да','нет'],right:1,answerText:'нет — Seq Scan, обход всей полки'},
+    {type:'boss',id:'h1',min:6.84,title:'Свет <em>погас</em>',text:'Кофе списали со склада,<br>а чек <em>не создался</em>. Где кофе?!',
+     html:codeBox(sql("UPDATE товары SET остаток = остаток - 1\nWHERE id = 3;\n-- свет погас\nINSERT INTO чеки …;"),'','margin-top:40px;font-size:36px')},
+    {type:'cards',id:'t1',min:8.13,title:'Как <em>оплата картой</em>',sub:'деньги списались и товар выдан — или ничего',
+     items:[['списать кофе','?'],['создать чек','?']],note:'всё или ничего',
+     steps:[{at:.3,i:[0,1],cls:'on',text:['✓','✓'],gap:.1},{at:.6,i:[0,1],cls:'off',text:['отмена','отмена'],gap:.08,sound:'err'}]},
+    {type:'code',id:'m1',min:9.34,title:'<em>BEGIN</em> … <em>COMMIT</em>',sub:'одна неделимая операция',
+     code:"[[BEGIN;]]\nUPDATE товары SET остаток = остаток - 1\nWHERE id = 3;\nINSERT INTO чеки VALUES (6, 1, …);\n[[COMMIT;]]",addAt:.06,
+     result:'всё сохранено <em>разом</em>',steps:[{at:.7,result:true}]},
+    {type:'code',id:'m2',min:7.34,title:'Что-то пошло <em>не так</em>?',sub:'ROLLBACK — откатить всё',
+     code:"BEGIN;\nUPDATE товары SET остаток = 0;\n[[ROLLBACK;]]",addAt:.06,
+     result:'остатки <em>как были</em>',steps:[{at:.65,result:true}]},
+    {type:'trap',id:'l1',min:7.84,rule:'Пока нет <em>COMMIT</em>,<br>изменения видишь только ты',
+     bad:'BEGIN;\nUPDATE …;\n-- забыли COMMIT',why:'→ закрыл окно — всё пропало',good:'BEGIN;\nUPDATE …;\nCOMMIT;'},
+    {type:'final',id:'f1',min:3.84,lines:['<em>Транзакция</em> —','всё или ничего'],sub:'BEGIN · COMMIT · ROLLBACK'},
+    {type:'task',id:'q1',min:8.84,question:'Сколько яиц на складе?',code:"BEGIN;\nUPDATE товары SET остаток = остаток - 5\nWHERE название = 'яйца';\nROLLBACK;",
+     table:{name:'товары',head:['название','остаток'],rows:ROWS.map(r=>[r[1],r[3]]),grid:'2fr 1.3fr'},
+     answers:['35','40','45'],next:{num:'046',html:'<em>Ограничения</em> —<br>правила приёмки →'}},
+  ]});
+</script></body></html>

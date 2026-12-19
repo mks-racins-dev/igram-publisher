@@ -24,6 +24,16 @@ internal static class Captions
         return new Caption(number, body, tags);
     }
 
+    /// <summary>For publishing: the caption stored in the episode's release (exactly what was approved), else the local file.</summary>
+    public static async Task<Caption> LoadApprovedAsync(Settings s, string number)
+    {
+        var body = await Releases.TryDownloadTextAsync(Releases.CaptionUrl(s, number));
+        if (body is null) return Load(s, number);
+        var tagsFile = Path.Combine(Dir(s), "_hashtags.md");
+        var tags = File.Exists(tagsFile) ? Normalize(File.ReadAllText(tagsFile)) : "";
+        return new Caption(number, Normalize(body), tags);
+    }
+
     public static Caption Load(Settings s, string number) =>
         TryLoad(s, number) ?? throw new FileNotFoundException($"Нет подписи branding/captions/{number}.md");
 

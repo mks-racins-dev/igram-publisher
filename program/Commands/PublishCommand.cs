@@ -4,7 +4,8 @@ using Publisher.Platforms;
 namespace Publisher.Commands;
 
 /// <summary>
-/// Publishes the next item (or --episode NNN) of each selected platform and moves it to published/.
+/// publish &lt;all|instagram|youtube|threads&gt; [--count N] [--dry-run]
+/// Each platform publishes its own next episode in order (see Queue.Next) and records it in queue/&lt;platform&gt;.json.
 /// A failure on one platform does not stop the others; the exit code is 1 if anything failed.
 /// </summary>
 internal static class PublishCommand
@@ -13,93 +14,91 @@ internal static class PublishCommand
     {
         var target = (cli.Positional(0) ?? "all").ToLowerInvariant();
         var platforms = target == "all"
-            ? PublishQueue.Platforms.ToList()
+            ? Queue.Platforms.ToList()
             : target.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
-        var explicitPlatforms = target != "all";
-
-        var episode = cli.Option("--episode") is { } e ? NormalizeEpisode(e) : null;
         var count = cli.Option("--count") is { } c ? Math.Max(1, int.Parse(c)) : 1;
         var dryRun = cli.Flag("--dry-run");
         var summary = new Summary();
         var failed = false;
+        var temp = Directory.CreateTempSubdirectory("publisher_pub_").FullName;
 
-        foreach (var platform in platforms)
+        try
         {
-            var publisher = Publishers.Create(s, platform);
-            var queue = new PublishQueue(s, platform);
-            Console.WriteLine($"=== {platform} ===");
-
-            if (publisher.MissingConfiguration() is { } missing && !dryRun)
+            foreach (var platform in platforms)
             {
-                Console.WriteLine($"  пропускаю: {missing}");
-                summary.Add(platform, "—", explicitPlatforms ? "❌ не настроено" : "⏭ не настроено", missing);
-                failed |= explicitPlatforms;
-                continue;
-            }
+                var publisher = Publishers.Create(s, platform);
+                Console.WriteLine($"=== {platform} ===");
 
-            IReadOnlyList<QueueItem> items;
-            if (episode is not null)
-            {
-                var item = queue.FindPending(episode);
-                if (item is null)
+                if (publisher.MissingConfiguration() is { } missing && !dryRun)
                 {
-                    var why = queue.IsPublished(episode) ? "уже опубликован" : "нет в to_publish";
-                    Console.WriteLine($"  #{episode}: {why}");
-                    summary.Add(platform, episode, "⏭ пропущен", why);
+                    Console.WriteLine($"  пропускаю: {missing}");
+                    summary.Add(platform, "—", "⏭ не настроено", missing);
+                    if (s.IsCi) Console.WriteLine($"::warning::{platform}: {missing} — пропущено");
                     continue;
                 }
-                items = [item];
-            }
-            else
-            {
-                items = queue.Pending().Take(count).ToList();
-            }
 
-            if (items.Count == 0)
-            {
-                Console.WriteLine("  очередь пуста");
-                summary.Add(platform, "—", "⏭ очередь пуста", "");
-                continue;
-            }
-
-            foreach (var item in items)
-            {
-                Console.WriteLine($"  #{item.Number}");
-                try
+                var (ready, waiting) = Queue.Next(s, platform, count);
+                if (ready.Count == 0)
                 {
-                    var caption = Captions.Load(s, item.Number);
-                    if (dryRun)
+                    var why = waiting is null ? "очередь пуста" : $"ждёт одобрения #{waiting}";
+                    Console.WriteLine($"  {why}");
+                    summary.Add(platform, waiting ?? "—", "⏸ " + why, waiting is null ? "" : Releases.PageUrl(s, waiting));
+                    continue;
+                }
+
+                foreach (var number in ready)
+                {
+                    Console.WriteLine($"  #{number}");
+                    try
                     {
-                        Console.WriteLine(Indent(publisher.Preview(item, caption)));
-                        summary.Add(platform, item.Number, "👀 dry-run", "");
-                        continue;
-                    }
+                        var caption = await Captions.LoadApprovedAsync(s, number);
+                        var item = await FetchAsync(s, number, temp);
+                        if (dryRun)
+                        {
+                            Console.WriteLine(Indent(publisher.Preview(item, caption)));
+                            summary.Add(platform, number, "👀 dry-run", item.VideoUrl);
+                            continue;
+                        }
 
-                    var receipt = await publisher.PublishAsync(item, caption);
-                    queue.MarkPublished(item, receipt);
-                    Console.WriteLine($"  ✔ опубликовано: {receipt.Url ?? receipt.Id}");
-                    summary.Add(platform, item.Number, "✅ опубликовано", receipt.Url ?? receipt.Id);
+                        var receipt = await publisher.PublishAsync(item, caption);
+                        Queue.MarkPublished(s, platform, receipt);
+                        Console.WriteLine($"  ✔ опубликовано: {receipt.Url ?? receipt.Id}");
+                        summary.Add(platform, number, "✅ опубликовано", receipt.Url ?? receipt.Id);
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"  ✖ ошибка: {ex.Message}");
+                        summary.Add(platform, number, "❌ ошибка", ex.Message);
+                        failed = true;
+                        break; // keep the order: do not publish later episodes on this platform
+                    }
                 }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"  ✖ ошибка: {ex.Message}");
-                    summary.Add(platform, item.Number, "❌ ошибка", ex.Message);
-                    failed = true;
-                    break; // keep the order: do not publish later episodes on this platform
-                }
+                Console.WriteLine();
             }
-            Console.WriteLine();
+        }
+        finally
+        {
+            Directory.Delete(temp, recursive: true);
         }
 
         summary.Write();
         return failed ? 1 : 0;
     }
 
-    private static string NormalizeEpisode(string value)
+    /// <summary>Downloads the episode from its release (checks the public links Instagram/Threads will use).</summary>
+    private static async Task<QueueItem> FetchAsync(Settings s, string number, string temp)
     {
-        if (!int.TryParse(value.Trim().TrimStart('#'), out var n) || n is < 0 or > 999)
-            throw new ArgumentException($"Номер эпизода: три цифры, например 012 (получено «{value}»)");
-        return n.ToString("000");
+        var dir = Directory.CreateDirectory(Path.Combine(temp, number)).FullName;
+        var video = Path.Combine(dir, $"{number}.mp4");
+        var cover = Path.Combine(dir, $"{number}.jpg");
+        if (!File.Exists(video)) await Releases.DownloadAsync(Releases.VideoUrl(s, number), video);
+        if (!File.Exists(cover))
+        {
+            try { await Releases.DownloadAsync(Releases.CoverUrl(s, number), cover); }
+            catch { cover = ""; }
+        }
+        Console.WriteLine($"  видео: {new FileInfo(video).Length / 1024.0 / 1024.0:F1} МБ из {Releases.Tag(number)}");
+        return new QueueItem(number, Releases.VideoUrl(s, number), Releases.CoverUrl(s, number), video, cover == "" ? null : cover);
     }
 
     private static string Indent(string text) => string.Join('\n', text.Split('\n').Select(l => "    " + l));

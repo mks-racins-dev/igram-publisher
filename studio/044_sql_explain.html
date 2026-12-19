@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><title>#044 · SQL · EXPLAIN</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="engine/engine.css">
+</head>
+<body><div id="wrap"><div id="stage"></div></div>
+<script src="engine/engine.js"></script><script src="engine/lesson.js"></script><script src="audio/044/subs.js"></script>
+<script>
+LESSON({ep:'044', progress:.88,
+  keywords:['маршрут','курьер','план','обход','всей полке','оглавлен','выполн','опасн'],
+  scenes:[
+    {type:'bridge',id:'b0',min:6.44,prev:'043',code:"1) WHERE город = 'Казань'\n2) WHERE цена > 100\n3) ORDER BY id",
+     answers:['1','2','3'],right:0,answerText:'1 — ищем по городу'},
+    {type:'boss',id:'h1',min:6.44,title:'Индекс <em>сработал</em>?',text:'Ты сделал индекс.<br>А как <em>проверить</em>, что он работает?',
+     html:codeBox(sql('SELECT * FROM чеки\nWHERE покупатель_id = 1;'),'','margin-top:40px')},
+    {type:'cards',id:'t1',min:7.94,title:'Маршрут <em>курьера</em>',sub:'прежде чем ехать — смотрим план',
+     items:[['Seq Scan','?'],['Index Scan','?']],note:'это показывает EXPLAIN',
+     steps:[{at:.3,i:[0],cls:'off',text:['обход всей полки'],sound:'err'},{at:.6,i:[1],cls:'on',text:['по оглавлению'],sound:'ding'}]},
+    {type:'code',id:'m1',min:8.44,title:'Пишем <em>EXPLAIN</em>',sub:'перед запросом',
+     code:'[[EXPLAIN]] SELECT * FROM чеки\nWHERE покупатель_id = 1;',addAt:.06,
+     result:'<small>план</small>Seq Scan on чеки',steps:[{at:.6,result:true}]},
+    {type:'code',id:'m2',min:7.94,title:'После <em>индекса</em>',
+     code:'CREATE INDEX idx_пок ON чеки (покупатель_id);\n[[EXPLAIN]] SELECT * FROM чеки\nWHERE покупатель_id = 1;',addAt:.06,
+     result:'<small>план</small>Index Scan using idx_пок',steps:[{at:.65,result:true}]},
+    {type:'trap',id:'l1',min:8.44,rule:'EXPLAIN <em>ANALYZE</em> не только показывает,<br>но и <em>выполняет</em> запрос',
+     bad:'EXPLAIN ANALYZE DELETE FROM чеки;',why:'→ чеки удалены по-настоящему!',good:'EXPLAIN DELETE FROM чеки;'},
+    {type:'final',id:'f1',min:3.94,lines:['<em>EXPLAIN</em> —','маршрут запроса'],sub:'Seq Scan — обход, Index Scan — оглавление'},
+    {type:'task',id:'q1',min:8.94,question:'Использован ли индекс?',code:"EXPLAIN SELECT * FROM товары\nWHERE название = 'сыр';\n\n→ Seq Scan on товары",
+     answers:['да','нет'],next:{num:'045',html:'<em>Транзакции</em> —<br>всё или ничего →'}},
+  ]});
+</script></body></html>

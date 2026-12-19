@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><title>#042 · SQL · WITH</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="engine/engine.css">
+</head>
+<body><div id="wrap"><div id="stage"></div></div>
+<script src="engine/engine.js"></script><script src="engine/lesson.js"></script><script src="audio/042/subs.js"></script>
+<script>
+LESSON({ep:'042', progress:.84,
+  keywords:['черновик','полях','сначала','имя','матрёшк','читать','исчеза'],
+  scenes:[
+    {type:'bridge',id:'b0',min:6.5,prev:'041',code:'SELECT имя FROM покупатели AS п\nWHERE NOT EXISTS (… сумма > 300);',
+     table:{name:'результат',head:['имя'],rows:[['Борис'],['Вика'],['Глеб']],grid:'1fr'},hot:[0,1,2],
+     answers:['2','3','4'],right:1,answerText:'3 — Борис, Вика, Глеб'},
+    {type:'boss',id:'h1',min:6.5,title:'Матрёшка <em>в матрёшке</em>',text:'Я открыл твой запрос<br>и <em>ничего не понял</em>.',
+     html:codeBox(sql('SELECT * FROM (SELECT покупатель_id,\n  SUM(сумма) AS всего FROM чеки\n  GROUP BY покупатель_id) AS т\nWHERE всего > 300;'),'','margin-top:40px;font-size:36px')},
+    {type:'cards',id:'t1',min:7.5,title:'Черновик <em>на полях</em>',sub:'сначала считаем, даём имя, потом пользуемся',
+     items:[['1. черновик','траты'],['2. ответ','?']],note:'это делает WITH',
+     steps:[{at:.3,i:[0],cls:'on'},{at:.55,i:[1],cls:'on',text:['из «траты»'],sound:'ding'}]},
+    {type:'code',id:'m1',min:10.5,title:'Пишем <em>WITH</em>',
+     code:'[[WITH траты AS (]]\n  SELECT покупатель_id, SUM(сумма) AS всего\n  FROM чеки GROUP BY покупатель_id\n[[)]]\nSELECT * FROM [[траты]] WHERE всего > 300;',addAt:.06,
+     table:{name:'результат',head:['покупатель_id','всего'],rows:[['1','1 630'],['5','349']],grid:'1.8fr 1.3fr'}},
+    {type:'code',id:'m2',min:6.5,title:'Черновиков <em>несколько</em>',sub:'через запятую',
+     code:'WITH траты AS (…),\n     [[лучшие AS (SELECT … FROM траты)]]\nSELECT * FROM лучшие;',addAt:.06},
+    {type:'trap',id:'l1',min:8,rule:'Черновик живёт <em>один запрос</em>.<br>После точки с запятой он исчезает',
+     bad:'WITH траты AS (…) SELECT … ;\nSELECT * FROM траты;',why:'→ ошибка: таблицы «траты» нет',good:'WITH траты AS (…)\nSELECT * FROM траты;'},
+    {type:'final',id:'f1',min:4,lines:['<em>WITH</em> —','черновик с именем'],sub:'читается сверху вниз'},
+    {type:'task',id:'q1',min:9,question:'Какое число вернёт запрос?',code:'WITH дорогие AS (\n  SELECT * FROM товары\n  WHERE цена > 100)\nSELECT COUNT(*) FROM дорогие;',
+     table:{name:'товары',head:['название','цена'],rows:ROWS.map(r=>[r[1],r[2]]),grid:'2fr 1.3fr'},
+     answers:['2','3','4'],next:{num:'043',html:'<em>Индекс</em> —<br>оглавление книги →'}},
+  ]});
+</script></body></html>

@@ -25,6 +25,6 @@ internal static class Publishers
         "instagram" => new Instagram.InstagramPublisher(s),
         "youtube" => new YouTube.YouTubePublisher(s),
         "threads" => new Threads.ThreadsPublisher(s),
-        _ => throw new ArgumentException($"Неизвестная площадка: {platform}. Есть: {string.Join(", ", PublishQueue.Platforms)}"),
+        _ => throw new ArgumentException($"Неизвестная площадка: {platform}. Есть: {string.Join(", ", Queue.Platforms)}"),
     };
 }

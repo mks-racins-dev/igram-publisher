@@ -6,24 +6,25 @@ internal static class StatusCommand
 {
     public static int Run(Settings s)
     {
-        var masters = Masters.All(s);
-        Console.WriteLine($"videos/: {masters.Count} мастер-видео");
+        var approved = Queue.Approved(s);
+        Console.WriteLine($"videos/ (локально): {Masters.All(s).Count} · одобрено: {approved.Count}" +
+                          (approved.Count > 0 ? $" (последний #{approved[^1].Number})" : ""));
         Console.WriteLine();
-        foreach (var platform in PublishQueue.Platforms)
+        foreach (var platform in Queue.Platforms)
         {
-            var q = new PublishQueue(s, platform);
-            var pending = q.Pending();
-            var published = q.PublishedNumbers();
-            var next = pending.Count > 0 ? $"следующий #{pending[0].Number}" : "очередь пуста";
-            Console.WriteLine($"{platform,-10} опубликовано {published.Count,3} · в очереди {pending.Count,3} · {next}");
-            if (published.Count > 0 && q.ReadReceipt(published[^1]) is { } last)
+            var state = Queue.Load(s, platform);
+            var (ready, waiting) = Queue.Next(s, platform, 999);
+            var next = ready.Count > 0 ? $"следующий #{ready[0]}, готово к выходу {ready.Count}"
+                : waiting is not null ? $"ждёт одобрения #{waiting}" : "очередь пуста";
+            Console.WriteLine($"{platform,-10} опубликовано {state.Published.Count,3} · {next}");
+            if (state.Published.Count > 0 && state.Published.Last().Value is { } last)
                 Console.WriteLine($"{"",-10} последний #{last.Episode} {last.PublishedAt:yyyy-MM-dd HH:mm} {last.Url}");
         }
         return 0;
     }
 }
 
-/// <summary>Master renders in videos/: NNN_slug.mp4.</summary>
+/// <summary>Master renders in videos/: NNN_slug.mp4 (local only, not in git).</summary>
 internal static class Masters
 {
     public static IReadOnlyDictionary<string, string> All(Settings s)
@@ -43,7 +44,7 @@ internal static class Masters
         var result = new SortedSet<string>(StringComparer.Ordinal);
         foreach (var part in spec.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
-            var range = part.Split('-');
+            var range = part.TrimStart('#').Split('-');
             var from = int.Parse(range[0]);
             var to = range.Length > 1 ? int.Parse(range[1]) : from;
             for (var n = from; n <= to; n++) result.Add(n.ToString("000"));

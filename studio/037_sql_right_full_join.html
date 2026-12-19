@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><title>#037 · SQL · RIGHT и FULL JOIN</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="engine/engine.css">
+</head>
+<body><div id="wrap"><div id="stage"></div></div>
+<script src="engine/engine.js"></script><script src="engine/lesson.js"></script><script src="audio/037/subs.js"></script>
+<script>
+const P=DB.покупатели.rows, CH=DB.чеки.rows, NM={1:'Аня',2:'Борис',3:'Вика',5:'Даша'};
+const CH6=[...CH.map(r=>[r[0],r[1],r[3]]),[6,'NULL','45']];
+LESSON({ep:'037', progress:.74,
+  keywords:['прав','гост','обе','оба','целиком','терять','карт'],
+  scenes:[
+    {type:'bridge',id:'b0',min:6.32,prev:'036',code:'SELECT город FROM поставщики\nUNION\nSELECT город FROM покупатели WHERE id > 3;',
+     table:{name:'результат',head:['город'],rows:[['Казань'],['Москва'],['Сочи']],grid:'1fr'},hot:[0,1,2],
+     answers:['2','3','4'],right:1,answerText:'3 — Казань, Москва, Сочи'},
+    {type:'boss',id:'h1',min:6.82,title:'Чек <em>без карты</em>',text:'Гость купил хлеб без карты.<br>Его чек <em>тоже</em> нужен в отчёте!',
+     html:plainTable('чеки',['id','покупатель_id','сумма'],CH6,'.8fr 1.8fr 1.2fr')},
+    {type:'cards',id:'t1',min:8.32,title:'Кого <em>оставить</em>?',sub:'пары покупатель — чек',
+     items:[['Аня','#1'],['Даша','#4'],['Глеб','—'],['—','#6 гость']],note:'LEFT: Глеб · RIGHT: гость · FULL: оба',
+     steps:[{at:.3,i:[0,1],cls:'on',gap:.05},{at:.45,i:[2],cls:'off',sound:'err'},{at:.55,i:[3],cls:'on'},{at:.75,i:[2],cls:'hot',sound:'ding'}]},
+    {type:'code',id:'m1',min:8.32,title:'<em>RIGHT JOIN</em>',sub:'правая таблица целиком',
+     code:'SELECT имя, чеки.id FROM покупатели\n[[RIGHT JOIN]] чеки\nON чеки.покупатель_id = покупатели.id;',addAt:.06,
+     table:{name:'результат',head:['имя','чек'],rows:CH6.map(r=>[NM[r[1]]||'NULL',r[0]]),grid:'1.5fr 1fr'},steps:[{at:.7,hot:[5]}]},
+    {type:'code',id:'m2',min:7.32,title:'<em>FULL JOIN</em>',sub:'обе таблицы целиком',
+     code:'SELECT имя, чеки.id FROM покупатели\n[[FULL JOIN]] чеки ON …;',addAt:.06,
+     table:{name:'результат',head:['имя','чек'],rows:[...CH6.map(r=>[NM[r[1]]||'NULL',r[0]]),['Глеб','NULL']],grid:'1.5fr 1fr'},steps:[{at:.65,hot:[5,6]}]},
+    {type:'trap',id:'l1',min:7.82,rule:'В некоторых базах (MySQL)<br><em>FULL JOIN нет</em>',
+     bad:'… FULL JOIN чеки ON …',why:'→ MySQL: ошибка',good:'… LEFT JOIN чеки ON …\nUNION\n… RIGHT JOIN чеки ON …'},
+    {type:'final',id:'f1',min:4.75,lines:['<em>RIGHT</em> — правая целиком','<em>FULL</em> — обе целиком'],sub:'никого не теряем'},
+    {type:'task',id:'q1',min:8.82,code:'SELECT имя FROM покупатели\nRIGHT JOIN чеки\nON чеки.покупатель_id = покупатели.id;',
+     table:{name:'чеки',head:['id','покупатель_id'],rows:CH.map(r=>[r[0],r[1]]),grid:'1fr 2fr'},
+     answers:['4','5','6'],next:{num:'038',html:'<em>SELF JOIN</em> —<br>таблица в зеркале →'}},
+  ]});
+</script></body></html>

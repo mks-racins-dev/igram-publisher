@@ -5,7 +5,7 @@ namespace Publisher.Platforms.Instagram;
 
 /// <summary>
 /// Instagram Reels via the Content Publishing API. Instagram downloads video and cover itself from public URLs
-/// (raw GitHub of instagram/to_publish/NNN.mp4 and NNN.jpg), so the files must be pushed before publishing.
+/// (the episode release ep-NNN: NNN.mp4 and NNN.jpg).
 /// Secrets: IG_TOKEN (IGAA… → graph.instagram.com, EAA… → graph.facebook.com), IG_USER_ID (optional).
 /// </summary>
 internal sealed class InstagramPublisher(Settings settings) : IPublisher
@@ -18,7 +18,7 @@ internal sealed class InstagramPublisher(Settings settings) : IPublisher
     public string? MissingConfiguration() => settings.Get("IG_TOKEN") is null ? "нет IG_TOKEN" : null;
 
     public string Preview(QueueItem item, Caption caption) =>
-        $"Видео: {settings.UrlOf(item.VideoPath)}\nОбложка: {(item.CoverPath is null ? "кадр из видео" : settings.UrlOf(item.CoverPath))}\n\n{caption.Full}";
+        $"Видео: {item.VideoUrl}\nОбложка: {(item.CoverPath is null ? "кадр из видео" : item.CoverUrl)}\n\n{caption.Full}";
 
     public IEnumerable<string> Validate(QueueItem item, Caption caption)
     {
@@ -34,7 +34,7 @@ internal sealed class InstagramPublisher(Settings settings) : IPublisher
             : $"https://graph.instagram.com/{ApiVersion}";
         var userId = settings.Get("IG_USER_ID") ?? await LookupUserIdAsync(graph, token);
 
-        var videoUrl = settings.UrlOf(item.VideoPath);
+        var videoUrl = item.VideoUrl;
         await Api.EnsurePublicAsync(videoUrl, "видео");
         var form = new Dictionary<string, string>
         {
@@ -45,7 +45,7 @@ internal sealed class InstagramPublisher(Settings settings) : IPublisher
         };
         if (item.CoverPath is not null)
         {
-            var coverUrl = settings.UrlOf(item.CoverPath);
+            var coverUrl = item.CoverUrl;
             await Api.EnsurePublicAsync(coverUrl, "обложка");
             form["cover_url"] = coverUrl;
         }

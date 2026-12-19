@@ -20,7 +20,7 @@ internal sealed partial class ThreadsPublisher(Settings settings) : IPublisher
 
     public string? MissingConfiguration() => settings.Get("THREADS_TOKEN") is null ? "нет THREADS_TOKEN" : null;
 
-    public string Preview(QueueItem item, Caption caption) => $"Видео: {settings.UrlOf(item.VideoPath)}\n\n{Text(caption)}";
+    public string Preview(QueueItem item, Caption caption) => $"Видео: {item.VideoUrl}\n\n{Text(caption)}";
 
     public IEnumerable<string> Validate(QueueItem item, Caption caption)
     {
@@ -47,7 +47,7 @@ internal sealed partial class ThreadsPublisher(Settings settings) : IPublisher
         var token = settings.Require("THREADS_TOKEN").Trim();
         var userId = settings.Get("THREADS_USER_ID") ?? await LookupUserIdAsync(token);
 
-        var videoUrl = settings.UrlOf(item.VideoPath);
+        var videoUrl = item.VideoUrl;
         await Api.EnsurePublicAsync(videoUrl, "видео");
 
         var container = await Api.PostFormAsync($"{Graph}/{userId}/threads", new Dictionary<string, string>

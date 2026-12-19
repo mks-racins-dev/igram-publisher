@@ -1,0 +1,75 @@
+{
+  "startFrom": "001",
+  "published": {
+    "001": {
+      "episode": "001",
+      "platform": "youtube",
+      "id": "Bys5UyK_CNo",
+      "url": "https://youtube.com/shorts/Bys5UyK_CNo",
+      "publishedAt": "2026-12-19T12:56:51.7055081+02:00"
+    },
+    "002": {
+      "episode": "002",
+      "platform": "youtube",
+      "id": "6PBOz53wTQI",
+      "url": "https://youtube.com/shorts/6PBOz53wTQI",
+      "publishedAt": "2026-12-19T12:58:15.335791+02:00"
+    },
+    "003": {
+      "episode": "003",
+      "platform": "youtube",
+      "id": "Gz6h9BqHKEk",
+      "url": "https://youtube.com/shorts/Gz6h9BqHKEk",
+      "publishedAt": "2026-12-19T12:58:18.0101847+02:00"
+    },
+    "004": {
+      "episode": "004",
+      "platform": "youtube",
+      "id": "fmd6xjY7Enw",
+      "url": "https://youtube.com/shorts/fmd6xjY7Enw",
+      "publishedAt": "2026-12-19T12:58:21.4161686+02:00"
+    },
+    "005": {
+      "episode": "005",
+      "platform": "youtube",
+      "id": "WqVZuVUcWtU",
+      "url": "https://youtube.com/shorts/WqVZuVUcWtU",
+      "publishedAt": "2026-12-19T12:58:24.4811305+02:00"
+    },
+    "006": {
+      "episode": "006",
+      "platform": "youtube",
+      "id": "57m3LutmtsY",
+      "url": "https://youtube.com/shorts/57m3LutmtsY",
+      "publishedAt": "2026-12-19T12:58:27.6679825+02:00"
+    },
+    "007": {
+      "episode": "007",
+      "platform": "youtube",
+      "id": "u6aIjYni1BQ",
+      "url": "https://youtube.com/shorts/u6aIjYni1BQ",
+      "publishedAt": "2026-12-19T12:58:30.6983866+02:00"
+    },
+    "008": {
+      "episode": "008",
+      "platform": "youtube",
+      "id": "tccBIf6Yhj4",
+      "url": "https://youtube.com/shorts/tccBIf6Yhj4",
+      "publishedAt": "2026-12-19T12:58:33.2188491+02:00"
+    },
+    "009": {
+      "episode": "009",
+      "platform": "youtube",
+      "id": "f2tkK1SJmCE",
+      "url": "https://youtube.com/shorts/f2tkK1SJmCE",
+      "publishedAt": "2026-12-19T12:58:35.6729372+02:00"
+    },
+    "010": {
+      "episode": "010",
+      "platform": "youtube",
+      "id": "PvIOaZA5bP4",
+      "url": "https://youtube.com/shorts/PvIOaZA5bP4",
+      "publishedAt": "2026-12-19T12:58:38.0142296+02:00"
+    }
+  }
+}

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><title>#038 · SQL · SELF JOIN</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="engine/engine.css">
+</head>
+<body><div id="wrap"><div id="stage"></div></div>
+<script src="engine/engine.js"></script><script src="engine/lesson.js"></script><script src="audio/038/subs.js"></script>
+<script>
+const P=DB.покупатели.rows, INV=[ 'NULL',1,1,3,'NULL'];
+const PT={name:'покупатели',head:['id','имя','пригласил'],rows:P.map((r,i)=>[r[0],r[1],INV[i]]),grid:'.7fr 1.5fr 1.5fr'};
+LESSON({ep:'038', progress:.76,
+  keywords:['зеркал','друг','привёл','пригласил','саму себя','кличк','две копии'],
+  scenes:[
+    {type:'bridge',id:'b0',min:7.36,prev:'037',code:'SELECT имя FROM покупатели\nRIGHT JOIN чеки ON …;',
+     table:{name:'чеки',head:['id','покупатель'],rows:[[1,'Аня'],[2,'Вика'],[3,'Аня'],[4,'Даша'],[5,'Борис']],grid:'1fr 2fr'},hot:[0,1,2,3,4],
+     answers:['4','5','6'],right:1,answerText:'5 — все чеки целиком'},
+    {type:'boss',id:'h1',min:7.86,title:'Приведи <em>друга</em>',text:'Кто кого привёл? Мне нужны<br><em>имена</em>, а не номера.',
+     html:plainTable(PT.name,PT.head,PT.rows,PT.grid)},
+    {type:'cards',id:'t1',min:8.86,title:'Таблица <em>в зеркале</em>',sub:'ищем номер друга в той же таблице',
+     items:[['Борис → 1','?'],['Вика → 1','?'],['Глеб → 3','?']],note:'склеиваем таблицу саму с собой',
+     steps:[{at:.4,i:[0,1,2],cls:'on',text:['Аня','Аня','Вика'],gap:.1}]},
+    {type:'code',id:'m1',min:10.36,title:'Две <em>клички</em>',sub:'н — новичок, д — друг',
+     code:'SELECT н.имя, д.имя AS друг\nFROM покупатели [[AS н]]\nJOIN покупатели [[AS д]]\n  ON н.пригласил = д.id;',addAt:.06,
+     table:{name:'результат',head:['имя','друг'],rows:[['Борис','Аня'],['Вика','Аня'],['Глеб','Вика']],grid:'1.5fr 1.5fr'}},
+    {type:'trap',id:'l1',min:9.36,rule:'Без кличек база не знает,<br><em>чьё</em> это имя',
+     bad:'SELECT имя FROM покупатели\nJOIN покупатели ON …',why:'→ ошибка: «имя» неоднозначно',good:'SELECT н.имя FROM покупатели AS н\nJOIN покупатели AS д ON …'},
+    {type:'final',id:'f1',min:4.86,lines:['<em>SELF JOIN</em> —','таблица с самой собой'],sub:'нужны две клички'},
+    {type:'task',id:'q1',min:9.86,code:'SELECT н.имя, д.имя\nFROM покупатели AS н\nLEFT JOIN покупатели AS д\n  ON н.пригласил = д.id;',
+     table:PT,answers:['3','4','5'],next:{num:'039',html:'<em>JOIN трёх таблиц</em> —<br>что купила Аня →'}},
+  ]});
+</script></body></html>

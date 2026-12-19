@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><title>#048 · SQL · Нормализация</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="engine/engine.css">
+</head>
+<body><div id="wrap"><div id="stage"></div></div>
+<script src="engine/engine.js"></script><script src="engine/lesson.js"></script><script src="audio/048/subs.js"></script>
+<script>
+const BAD={name:'чеки (плохо)',head:['id','имя','город','сумма'],rows:[[1,'Аня','Москва','420'],[2,'Вика','Москва','89'],[3,'Аня','Москва','1 210'],[4,'Даша','Казань','349']],grid:'.6fr 1.2fr 1.5fr 1.2fr'};
+LESSON({ep:'048', progress:.96,
+  keywords:['повтор','одном месте','карточк','переехал','опечатк','разбить','ссылк'],
+  scenes:[
+    {type:'bridge',id:'b0',min:6.71,prev:'047',code:"INSERT INTO чеки VALUES (6, 3, …, 100);\nSELECT всего FROM траты WHERE имя = 'Вика';",
+     answers:['89','100','189'],right:2,answerText:'189 — VIEW видит новый чек сразу'},
+    {type:'boss',id:'h1',min:6.86,title:'Аня <em>переехала</em>',text:'Аня теперь в Казани.<br>Исправь — <em>везде</em>!',
+     html:plainTable(BAD.name,BAD.head,BAD.rows,BAD.grid)},
+    {type:'code',id:'p1',min:7.36,title:'Город <em>в каждом чеке</em>',sub:'исправлять в 100 местах',
+     code:"UPDATE чеки SET город = 'Казань'\nWHERE имя = 'Аня';",addAt:.06,table:BAD,
+     steps:[{at:.5,hot:[0,2]},{at:.7,fn:tb=>{rowsOf(tb)[2].children[2].innerHTML='<span style="color:var(--err)">Масква</span>'; tb.classList.add('err'); sfx.err()}}]},
+    {type:'cards',id:'t1',min:8.36,title:'Одна <em>карточка</em>',sub:'адрес хранится в одном месте',
+     items:[['чек #1','→ покупатель 1'],['чек #3','→ покупатель 1'],['покупатель 1','?']],note:'чеки только ссылаются',
+     steps:[{at:.35,i:[0,1],cls:'hot',gap:.08},{at:.6,i:[2],cls:'on',text:['Аня · Казань'],sound:'ding'}]},
+    {type:'code',id:'m1',min:8.36,title:'Разбить <em>на две полки</em>',sub:'это и есть нормализация',
+     code:'покупатели: id, имя, город\nчеки: id, [[покупатель_id]], сумма\n\n[[UPDATE покупатели SET город = \'Казань\']]\n[[WHERE id = 1;]]',addAt:.06,
+     result:'одна строка — и <em>везде</em> Казань',steps:[{at:.7,result:true}]},
+    {type:'trap',id:'l1',min:7.86,rule:'Одно и то же <em>в двух местах</em> —<br>рано или поздно разойдётся',
+     bad:"Москва, москва, Масква",why:'→ три разных города',good:'город — один раз, в покупатели'},
+    {type:'final',id:'f1',min:4.15,lines:['<em>Нормализация</em> —','не повторяйся'],sub:'каждый факт — в одном месте'},
+    {type:'task',id:'q1',min:8.86,question:'Сколько строк изменит UPDATE?',code:"-- хорошая схема\nUPDATE покупатели SET город = 'Сочи'\nWHERE имя = 'Аня';",
+     table:{name:'покупатели',head:['id','имя','город'],rows:DB.покупатели.rows.map(r=>[r[0],r[1],r[2]]),grid:'.6fr 1.5fr 1.6fr'},
+     answers:['1','2','5'],next:{num:'049',html:'<em>Ключ-значение</em> —<br>шкафчики Redis →'}},
+  ]});
+</script></body></html>

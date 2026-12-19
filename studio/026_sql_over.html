@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><title>#026 · SQL · Оконные функции</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="engine/engine.css">
+<style>
+.win{margin-top:40px;display:flex;flex-direction:column;gap:18px;width:88%}
+.win .rw{display:grid;grid-template-columns:1fr 1.3fr 1.4fr;align-items:center;gap:18px;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:16px 26px;font:600 38px 'JetBrains Mono'}
+.win .rw span{color:var(--text)} .win .rw span:first-child{color:var(--mute)}
+.win .w{border:3px dashed var(--line);border-radius:12px;text-align:center;padding:6px 0;color:transparent;transform:translateY(-120px) rotate(-8deg);opacity:0;transition:all .7s cubic-bezier(.34,1.56,.64,1)}
+.win .w.on{border:3px solid var(--acc);background:rgba(245,196,81,.12);color:var(--acc);box-shadow:0 0 26px rgba(245,196,81,.35);transform:rotate(-3deg);opacity:1}
+.win p{font:700 34px 'Manrope';color:var(--mute);text-align:center;margin:20px 0 0}
+.office{display:flex;align-items:flex-end;justify-content:center;gap:30px;margin-top:40px;min-height:330px}
+.say{background:var(--card);border:1.5px solid var(--line);border-radius:20px;padding:18px 26px;font:700 38px 'Manrope';color:var(--text);margin-top:26px;max-width:86%;text-align:center;opacity:0;transform:scale(.7);transition:all .5s cubic-bezier(.34,1.56,.64,1)}
+.say.show{opacity:1;transform:none} .say em{font-style:normal;color:var(--acc)}
+.say b{display:block;font:600 24px 'JetBrains Mono';color:var(--mute);margin-bottom:6px;text-transform:uppercase}
+</style></head>
+<body><div id="wrap"><div id="stage"></div></div>
+<script src="engine/engine.js"></script><script src="engine/lesson.js"></script><script src="engine/people.js"></script><script src="audio/026/subs.js"></script>
+<script>
+const CH=DB.чеки.rows;
+const ALL=(col,v)=>({name:'результат',head:['id','сумма',col],rows:CH.map(r=>[r[0],r[3],v]),grid:'.8fr 1.4fr 1.8fr'});
+const BOSSP=o=>person({bald:true,hair:'#6b4a33',shirt:'#3b4767',tie:'#E5484D',...o});
+const YOU=o=>person({hair:'#2b2b2b',shirt:'#c9962e',tie:'#141824',...o});
+const STEPA=o=>person({glasses:true,hair:'#b5652b',shirt:'#3f8f86',size:.85,...o});
+const actor=(id,svg,lbl,cls='')=>`<div class="actor ${cls}" id="${id}">${svg}<span class="lbl">${lbl}</span></div>`;
+const say=(id,who,txt)=>`<div class="say" id="${id}"><b>${who}</b>${txt}</div>`;
+LESSON({ep:'026', progress:.52,
+  keywords:['поздравля','middle','обязанност','новичков','стажёр','Стёпа','OVER','поверх','строк','слиплись','стикер','каждой','средн'],
+  scenes:[
+    {type:'bridge',id:'b0',min:4.94,prev:'025',code:'SELECT город, SUM(сумма) FROM чеки\nJOIN покупатели ON …\nGROUP BY город\nHAVING SUM(сумма) > 300;',
+     table:{name:'результат',head:['город','SUM(сумма)'],rows:[['Москва','1 719'],['Казань','513']],grid:'1.5fr 1.5fr'},hot:[0,1],
+     answers:['1','2','3'],right:1,answerText:'2 — Москва и Казань'},
+    {type:'custom',id:'u1',min:7.02,title:'Срочно <em>в кабинет!</em>',sub:'25 уроков позади',
+     html:`<div class="office a">${actor('u1b',BOSSP(),'начальник')}${actor('u1y',YOU({mood:'sad'}),'ты')}</div>
+       ${say('u1s','начальник','Поздравляю! Ты теперь <em>Middle</em>!')}
+       <div class="badge" id="u1g"><span class="old">JUNIOR</span><span style="color:var(--mute)">→</span><span class="nw">MIDDLE</span></div>`,
+     reset(){$('#u1s').classList.remove('show'); $('#u1g').classList.remove('x'); mood($('#u1y'),'sad')},
+     run(t,d){cascade('#u1',t+.2,.3);
+       at(t+d*.35,()=>{$('#u1s').classList.add('show'); sfx.pop()});
+       at(t+d*.55,()=>{$('#u1g').classList.add('x'); mood($('#u1y'),'grin'); mood($('#u1b'),'grin'); burst($('#u1')); sfx.ding()})}},
+    {type:'custom',id:'u2',min:7.1,title:'Новые <em>обязанности</em>',sub:'повышение — это не только бейдж',
+     html:`<div class="office a" style="min-height:0">${actor('u2b',BOSSP(),'начальник')}${actor('u2y',YOU({mood:'grin'}),'ты')}</div>
+       <div class="duties">${[['📊','отчёты для бухгалтерии'],['🧾','итоги, где строки не теряются'],['🎓','учить новичков']].map(([i,x])=>`<div class="duty a"><i>${i}</i>${x}</div>`).join('')}</div>`,
+     reset(){$$('#u2 .duty')[2].classList.remove('hl'); mood($('#u2y'),'grin')},
+     run(t,d){const els=$$('#u2 .a'); at(t+.2,()=>{els[0].classList.add('show')});
+       els.slice(1).forEach((e,i)=>at(t+d*(.25+i*.2),()=>{e.classList.add('show'); sfx.pop()}));
+       at(t+d*.8,()=>{$$('#u2 .duty')[2].classList.add('hl','pulse'); mood($('#u2y'),'wow'); sfx.ding()})}},
+    {type:'custom',id:'u3',min:6.94,title:'Знакомься: <em>Стёпа</em>',sub:'стажёр, первый день',
+     html:`<div class="office a" style="position:relative">${actor('u3b',BOSSP(),'начальник')}${actor('u3s',STEPA({mood:'wow'}),'Стёпа','left')}${actor('u3y',YOU({mood:'wow'}),'ты')}
+       <span class="dust" id="u3d" style="left:60px;top:110px;font:italic 800 56px Manrope;color:var(--acc)">вжух!</span></div>
+       ${say('u3q','начальник','Это Стёпа. Научи его <em>OVER</em>!')}`,
+     reset(){$('#u3b').classList.remove('gone'); $('#u3s').classList.add('left'); $('#u3q').classList.remove('show'); $('#u3d').classList.remove('show')},
+     run(t,d){cascade('#u3',t+.2,.3);
+       at(t+d*.12,()=>{$('#u3b').classList.add('gone'); $('#u3d').classList.add('show'); sfx.whoosh()});
+       at(t+d*.3,()=>{$('#u3d').classList.remove('show'); $('#u3b').classList.remove('gone'); $('#u3s').classList.remove('left'); sfx.whoosh()});
+       at(t+d*.48,()=>{$('#u3q').classList.add('show'); sfx.pop()});
+       at(t+d*.86,()=>{$('#u3b').classList.add('gone'); sfx.whoosh()})}},
+    {type:'custom',id:'h1',min:6.94,title:'Задача <em>Стёпы</em>',sub:'бухгалтерия ждёт отчёт',
+     html:`<div class="office a" style="min-height:0;margin-top:20px">${actor('h1s',STEPA({mood:'sad'}),'Стёпа')}</div>
+       ${say('h1q','Стёпа','Нужен <em>каждый</em> чек — и рядом<br>общая выручка. Как?')}`+plainTable('чеки',['id','сумма'],CH.map(r=>[r[0],r[3]]),'1fr 1.5fr').replace('margin-top:50px','margin-top:26px'),
+     reset(){$('#h1q').classList.remove('show')},
+     run(t,d){cascade('#h1',t+.2,.35); at(t+d*.15,()=>{$('#h1q').classList.add('show'); sfx.pop()})}},
+    {type:'code',id:'p1',min:6.94,title:'Чеки <em>слиплись</em>',sub:'Стёпа пробует SUM',
+     code:'SELECT SUM(сумма) FROM чеки;',table:{name:'чеки',head:['id','сумма'],rows:CH.map(r=>[r[0],r[3]]),grid:'1fr 1.5fr'},
+     steps:[{at:.45,keep:[0]},{at:.6,fn:tb=>{rowsOf(tb)[0].innerHTML='<div>—</div><div style="color:var(--acc)">2 232</div>'; tb.classList.add('err'); sfx.err()}}]},
+    {type:'custom',id:'t1',min:7.5,title:'OVER = <em>поверх</em>',sub:'строки не трогаем — итог клеим сверху',
+     html:'<div class="win">'+CH.map(r=>`<div class="rw a"><span>#${r[0]}</span><span>${r[3]}</span><div class="w">2 232</div></div>`).join('')+'<p class="a">как стикер на каждом чеке</p></div>',
+     reset(){$$('#t1 .w').forEach(e=>e.classList.remove('on'))},
+     run(t,d){cascade('#t1',t+.2,.25); $$('#t1 .w').forEach((e,i)=>at(t+d*(.42+i*.08),()=>{e.classList.add('on'); sfx.pop()}))}},
+    {type:'code',id:'m1',min:8.3,title:'Пишем <em>OVER ()</em>',sub:'пустые скобки = вся таблица',
+     code:'SELECT id, сумма,\n  SUM(сумма) [[OVER ()]]\nFROM чеки;',addAt:.08,table:ALL('SUM OVER','2 232'),
+     steps:[{at:.6,hot:[0,1,2,3,4]},{at:.62,title:'5 строк — все на месте'}]},
+    {type:'code',id:'m2',min:7.34,title:'Стёпа <em>в восторге</em>',sub:'а среднее можно?',
+     code:'SELECT id, сумма,\n  AVG(сумма) [[OVER ()]]\nFROM чеки;',addAt:.08,table:ALL('AVG OVER','446'),
+     steps:[{at:.75,hot:[2]}]},
+    {type:'trap',id:'l1',min:5.5,rule:'Без OVER подсчёт <em>склеивает</em> строки,<br>и id остаётся без группы',
+     bad:'SELECT id, SUM(сумма)\nFROM чеки;',why:'→ ошибка: id не в GROUP BY',good:'SELECT id, SUM(сумма) OVER ()\nFROM чеки;'},
+    {type:'custom',id:'f1',min:5.18,
+     html:`<div class="office a" style="margin-top:0">${actor('f1s',STEPA({mood:'grin'}),'Стёпа')}${actor('f1y',YOU({mood:'grin'}),'ты')}</div>
+       <div class="big a" style="margin-top:30px"><em>OVER</em> — итог</div><div class="big a" style="margin-top:10px">поверх каждой строки</div><div class="uline a"></div>`,
+     style:'justify-content:center',run(t,d){cascade('#f1',t+.2,.4); at(t+d*.5,()=>{burst($('#f1'),24); sfx.ding()})}},
+    {type:'task',id:'q1',min:5.34,code:'SELECT id, COUNT(*) OVER ()\nFROM чеки;',
+     table:{name:'чеки',head:['id','сумма'],rows:CH.map(r=>[r[0],r[3]]),grid:'1fr 1.5fr'},
+     answers:['1','5','6'],next:{num:'027',html:'<em>AS</em> — понятные<br>имена столбцов →'}},
+  ]});
+</script></body></html>

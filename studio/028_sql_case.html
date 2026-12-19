@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><title>#028 · SQL · CASE</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="engine/engine.css">
+</head>
+<body><div id="wrap"><div id="stage"></div></div>
+<script src="engine/engine.js"></script><script src="engine/lesson.js"></script><script src="engine/people.js"></script><script src="audio/028/subs.js"></script>
+<script>
+const NAMES=ROWS.map(r=>r[1]);
+const MOM=person({long:true,hair:'#7a3b1e',shirt:'#b0507a'}), KID=person({kid:true,hair:'#d9a441',shirt:'#3f7fbf'});
+const DAYS=[['пн','5','🍦 <em>мороженое</em>'],['вт','3','📚 за уроки'],['ср','4','📺 мультики']];
+LESSON({ep:'028', progress:.56,
+  keywords:['договор','случае','когда','тогда','иначе','мороженое','мультики','уроки','подпис','дорого','дёшево','END'],
+  scenes:[
+    {type:'bridge',id:'b0',min:3,prev:'027',code:'SELECT название AS товар,\n  цена AS руб\nFROM товары LIMIT 2;',
+     table:{name:'результат',head:['товар','руб'],rows:[['молоко','89'],['хлеб','45']],grid:'1.5fr 1fr'},hot:[],
+     answers:['название','товар','руб'],right:1,answerText:'товар — новая наклейка'},
+    {type:'custom',id:'h1',min:3,title:'Договор <em>с сыном</em>',sub:'мама и Петя договорились',
+     html:`<div class="duo a"><div id="h1m">${MOM}</div><div id="h1k">${KID}</div></div>
+       <div class="paper a"><h3>В случае, когда:</h3>
+       <div class="ln a">пятёрка → <b>мороженое</b></div><div class="ln a">четвёрка → <b>мультики</b></div><div class="ln a">иначе → <b>за уроки</b></div>
+       <div class="sign" id="h1s">— мама, Петя</div></div>`,
+     reset(){$('#h1s').classList.remove('show')},
+     run(t,d){cascade('#h1',t+.2,.3); $$('#h1 .ln').forEach((e,i)=>{e.classList.remove('show'); at(t+d*(.3+i*.17),()=>{e.classList.add('show'); sfx.pop()})});
+       at(t+d*.86,()=>{$('#h1s').classList.add('show'); sfx.ding()})}},
+    {type:'custom',id:'t1',min:3,title:'Неделя <em>Пети</em>',sub:'мама сверяется с договором',
+     html:`<div class="duo a" style="margin-top:20px"><div id="t1k">${KID}</div></div><div class="days">`+
+       DAYS.map(([d,g,r])=>`<div class="day a"><span style="color:var(--mute)">${d}</span><span class="g">${g}</span><span class="rw">${r}</span></div>`).join('')+'</div>',
+     reset(){$$('#t1 .day').forEach(e=>e.classList.remove('on')); mood($('#t1k'),'smile')},
+     run(t,d){cascade('#t1',t+.2,.25);
+       [[.14,'wow'],[.42,'sad'],[.78,'smile']].forEach(([k,m],i)=>at(t+d*k,()=>{$$('#t1 .day')[i].classList.add('on'); mood($('#t1k'),m); i==1?sfx.err():sfx.ding()}))}},
+    {type:'cards',id:'m0',min:3,title:'Договор → <em>SQL</em>',sub:'CASE = «в случае, когда»',
+     items:[['в случае',''],['когда',''],['тогда',''],['иначе',''],['подпись','']],note:'тот же договор, только для базы',
+     steps:[{at:.18,i:[0,1,2,3,4],cls:'on',text:['CASE','WHEN','THEN','ELSE','END'],gap:.14}]},
+    {type:'code',id:'m1',min:3,title:'Договор <em>с товарами</em>',sub:'когда — тогда — иначе',
+     code:"SELECT название,\n  [[CASE WHEN цена > 200]]\n    [[THEN 'дорого']]\n    [[ELSE 'дёшево' END]]\nFROM товары;",addAt:.04,
+     table:{name:'результат',head:['название','ярлык'],rows:NAMES.map((n,i)=>[n,['дёшево','дёшево','дорого','дорого','дёшево'][i]]),grid:'1.5fr 1.5fr'},
+     steps:[{at:.72,hot:[2,3]}]},
+    {type:'trap',id:'l1',min:3,rule:'Договор без подписи не действует.<br>CASE всегда закрывай <em>END</em>',
+     bad:"CASE WHEN цена > 200\n  THEN 'дорого' ELSE 'дёшево'",why:'→ ошибка: забыли END',good:"CASE WHEN цена > 200\n  THEN 'дорого' ELSE 'дёшево' END"},
+    {type:'final',id:'f1',min:3,lines:['<em>CASE</em> —','«в случае, когда»'],sub:'свой ответ для каждой строки'},
+    {type:'task',id:'q1',min:3,question:"Сколько раз будет «мало»?",code:"SELECT название, CASE\n  WHEN остаток < 20 THEN 'мало'\n  ELSE 'ок' END\nFROM товары;",
+     table:{name:'товары',head:['название','остаток'],rows:ROWS.map(r=>[r[1],r[3]]),grid:'2fr 1.3fr'},
+     answers:['1','2','3'],next:{num:'029',html:'<em>COALESCE</em> —<br>запасной план →'}},
+  ]});
+</script></body></html>

@@ -1,4 +1,6 @@
-# CD: publish the next lesson to Instagram, YouTube and Threads, then commit the moved files.
+# CD: every day each platform publishes ITS OWN next approved lesson, strictly in order.
+# One block per platform in the run (instagram / youtube / threads; tiktok later): one failing does not stop the others.
+# Videos come from the GitHub Release ep-NNN; the result is written to queue/<platform>.json.
 name: Publish
 
 on:
@@ -11,10 +13,6 @@ on:
         type: choice
         options: [all, instagram, youtube, threads]
         default: all
-      episode:
-        description: "Номер эпизода (пусто = следующий в очереди)"
-        type: string
-        required: false
       count:
         description: "Сколько роликов на площадку"
         type: string
@@ -32,9 +30,27 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  publish:
+  plan:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    outputs:
+      platforms: ${{ steps.p.outputs.platforms }}
+    steps:
+      - id: p
+        env:
+          PUB_TARGET: ${{ inputs.platform || 'all' }}
+        run: |
+          if [ "$PUB_TARGET" = "all" ]; then echo 'platforms=["instagram","youtube","threads"]' >> "$GITHUB_OUTPUT"
+          else echo "platforms=[\"$PUB_TARGET\"]" >> "$GITHUB_OUTPUT"; fi
+
+  publish:
+    name: ${{ matrix.platform }}
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: ${{ fromJSON(needs.plan.outputs.platforms) }}
     steps:
       - uses: actions/checkout@v4
 
@@ -42,19 +58,11 @@ jobs:
         with:
           dotnet-version: "8.0.x"
 
-      - name: Install ffmpeg
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
-
       - name: Build
         run: dotnet build program -c Release -nologo
 
-      - name: Validate
-        run: dotnet run --project program -c Release --no-build -- validate
-
-      - name: Publish
+      - name: Publish next lesson
         env:
-          # Instagram and Threads download media from this exact commit.
-          MEDIA_BASE_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           THREADS_TOKEN: ${{ secrets.THREADS_TOKEN }}
@@ -64,31 +72,23 @@ jobs:
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
           YT_PRIVACY: ${{ vars.YT_PRIVACY }}
           # Not PLATFORM/CONFIGURATION: dotnet treats those env vars as MSBuild properties.
-          PUB_TARGET: ${{ inputs.platform || 'all' }}
-          PUB_EPISODE: ${{ inputs.episode }}
+          PUB_TARGET: ${{ matrix.platform }}
           PUB_COUNT: ${{ inputs.count || '1' }}
           PUB_DRY_RUN: ${{ inputs.dry_run }}
         run: |
           args=(publish "$PUB_TARGET" --count "$PUB_COUNT")
-          if [ -n "$PUB_EPISODE" ]; then args+=(--episode "$PUB_EPISODE"); fi
           if [ "$PUB_DRY_RUN" = "true" ]; then args+=(--dry-run); fi
           dotnet run --project program -c Release --no-build -- "${args[@]}"
 
-      - name: Commit published files
+      - name: Record result
         if: always() && inputs.dry_run != true
+        env:
+          PUB_TARGET: ${{ matrix.platform }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A instagram youtube threads
-          if git diff --cached --quiet; then
-            echo "Нечего коммитить"
-            exit 0
-          fi
-          published=$(git diff --cached --name-only --diff-filter=A -- '*/published/*.json' | sed -E 's#^([a-z]+)/published/([0-9]+)\.json#\1 \2#' | paste -sd ',' -)
-          git commit -m "publish: ${published:-update} [skip ci]"
-          for i in 1 2 3; do
-            git pull --rebase --quiet && git push && exit 0
-            sleep 5
-          done
-          echo "::error::Не удалось запушить результат публикации"
-          exit 1
+          git add "queue/$PUB_TARGET.json"
+          git diff --cached --quiet && { echo "Нечего записывать"; exit 0; }
+          git commit -m "publish: $PUB_TARGET [skip ci]"
+          for i in 1 2 3 4 5; do git pull --rebase --quiet && git push && exit 0; sleep $((i * 3)); done
+          echo "::error::Не удалось запушить результат публикации"; exit 1

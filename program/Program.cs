@@ -1,12 +1,12 @@
 // anyone_cancode publisher — puts lesson videos on Instagram, YouTube and Threads.
 //
-//   dotnet run --project program -- status
-//   dotnet run --project program -- add 026-030 [--to instagram,youtube] [--force]
-//   dotnet run --project program -- publish <all|instagram|youtube|threads> [--episode 012] [--count 1] [--dry-run]
-//   dotnet run --project program -- validate
+//   dotnet run --project program -- upload 026 [--force]      видео → GitHub Release ep-026, запуск одобрения
+//   dotnet run --project program -- approve 026               (делает workflow Review после кнопки Approve)
+//   dotnet run --project program -- publish <all|instagram|youtube|threads> [--count 1] [--dry-run]
+//   dotnet run --project program -- status | validate
 //   dotnet run --project program -- auth youtube
 //
-// Queue: <platform>/to_publish/NNN.mp4 (+ NNN.jpg) → after publishing → <platform>/published/ + NNN.json.
+// Videos live in releases (not in git). Queue: queue/approved.json + queue/<platform>.json, see Core/PublishQueue.cs.
 
 using System.Text;
 using Publisher.Commands;
@@ -26,7 +26,9 @@ internal static class Program
             return cli.Command switch
             {
                 "status" => StatusCommand.Run(settings),
-                "add" => await AddCommand.RunAsync(settings, cli),
+                "upload" => await UploadCommand.RunAsync(settings, cli),
+                "approve" => await ApproveCommand.RunAsync(settings, cli),
+                "migrate" => MigrateCommand.Run(settings),
                 "publish" => await PublishCommand.RunAsync(settings, cli),
                 "validate" => await ValidateCommand.RunAsync(settings),
                 "auth" => await AuthCommand.RunAsync(settings, cli),
@@ -47,10 +49,12 @@ internal static class Program
         Console.WriteLine("""
             Команды (из корня репозитория: dotnet run --project program -- <команда>):
               status                               что в очередях и что уже вышло
-              add <номера|all> [--to a,b] [--force] положить видео в to_publish площадок (001, 003-007, all)
-              publish <all|instagram|youtube|threads> [--episode NNN] [--count N] [--dry-run]
-                                                   опубликовать следующий ролик (или указанный)
-              validate                             проверить подписи, обложки и звук в очередях
+              upload <номера> [--force] [--no-review] видео, обложку, подпись → релиз ep-NNN; запустить одобрение
+              approve <номера>                     отметить одобренными (это делает workflow Review)
+              publish <all|instagram|youtube|threads> [--count N] [--dry-run]
+                                                   каждая площадка публикует свой следующий по порядку ролик
+              validate                             проверить очереди, подписи, обложки, звук
+              migrate                              (один раз) перенести старые папки очередей в queue/
               auth youtube                         войти в Google (один раз), сохранить youtube_token.json
             """);
         return unknown is null ? 0 : 1;
@@ -76,7 +80,7 @@ internal sealed class Cli(string[] args)
         return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
     }
 
-    private static readonly string[] ValueOptions = ["--to", "--episode", "--count"];
+    private static readonly string[] ValueOptions = ["--count"];
 
     private static bool IsValueOption(string arg) => ValueOptions.Contains(arg);
 }

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><title>#040 · SQL · Босс-урок 5</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="engine/engine.css">
+</head>
+<body><div id="wrap"><div id="stage"></div></div>
+<script src="engine/engine.js"></script><script src="engine/lesson.js"></script><script src="audio/040/subs.js"></script>
+<script>
+const CH=DB.чеки.rows;
+LESSON({ep:'040', progress:.80,
+  keywords:['босс','рейтинг','мест','шаг','окн','склеи','разниц'],
+  scenes:[
+    {type:'bridge',id:'b0',min:7.1,prev:'039',code:"SELECT п.чек_id FROM продажи AS п\nJOIN товары AS т ON …\nWHERE т.название = 'кофе';",
+     table:{name:'результат',head:['чек_id'],rows:[['3'],['4']],grid:'1fr'},hot:[0,1],
+     answers:['1','2','3'],right:1,answerText:'2 — чеки #3 и #4'},
+    {type:'boss',id:'h1',min:7.6,title:'Босс-урок <em>5</em>',text:'Рейтинг покупателей:<br>имя, сколько потратил и <em>место</em>.',
+     chips:[['JOIN','имя'],['GROUP BY','сумма'],['RANK','место']]},
+    {type:'code',id:'m1',min:9.1,title:'Шаг 1: <em>имя и сумма</em>',sub:'JOIN и GROUP BY',
+     code:'SELECT п.имя, SUM(ч.сумма) AS всего\nFROM чеки AS ч\nJOIN покупатели AS п ON п.id = ч.покупатель_id\nGROUP BY п.имя;',addAt:.06,
+     table:{name:'результат',head:['имя','всего'],rows:[['Аня','1 630'],['Борис','164'],['Вика','89'],['Даша','349']],grid:'1.5fr 1.5fr'}},
+    {type:'code',id:'m2',min:9.6,title:'Шаг 2: <em>место</em>',sub:'окно поверх групп',
+     code:'{{SELECT п.имя, SUM(ч.сумма) AS всего,}}\n  [[RANK() OVER]]\n  [[(ORDER BY SUM(ч.сумма) DESC) AS место]]\n{{FROM … GROUP BY п.имя;}}',addAt:.06,
+     table:{name:'результат',head:['имя','всего','место'],rows:[['Аня','1 630','·'],['Борис','164','·'],['Вика','89','·'],['Даша','349','·']],grid:'1.3fr 1.3fr 1fr'},
+     steps:[{at:.55,sort:[0,3,1,2]},{at:.65,fn:tb=>{rowsOf(tb).forEach((r,k)=>r.lastChild.innerHTML=`<b style="color:var(--acc)">${k+1}</b>`); sfx.ding()}}]},
+    {type:'trap',id:'l1',min:8.6,rule:'Окно считается <em>после</em> GROUP BY.<br>Значит, внутри OVER — сумма группы',
+     bad:'RANK() OVER (ORDER BY ч.сумма DESC)',why:'→ ошибка: ч.сумма не в группе',good:'RANK() OVER (ORDER BY SUM(ч.сумма) DESC)'},
+    {type:'final',id:'f1',min:6.89,lines:['<em>OVER · PARTITION · LAG</em>','<em>UNION · JOIN ×3</em>'],sub:'сорок уроков — и всё это твоё'},
+    {type:'task',id:'q1',min:9.6,question:'Что будет у чека #3?',code:'SELECT id, сумма - LAG(сумма)\n  OVER (ORDER BY id)\nFROM чеки;',
+     table:{name:'чеки',head:['id','сумма'],rows:CH.map(r=>[r[0],r[3]]),grid:'1fr 1.5fr'},
+     answers:['790','1 121','1 210'],next:{num:'041',html:'<em>EXISTS</em> —<br>есть хоть один? →'}},
+  ]});
+</script></body></html>

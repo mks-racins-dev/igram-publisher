@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><title>#043 · SQL · Индекс</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="engine/engine.css">
+</head>
+<body><div id="wrap"><div id="stage"></div></div>
+<script src="engine/engine.js"></script><script src="engine/lesson.js"></script><script src="audio/043/subs.js"></script>
+<script>
+LESSON({ep:'043', progress:.86,
+  keywords:['оглавлен','страниц','миллион','секунд','мгновен','индекс','переписыва','медленн'],
+  scenes:[
+    {type:'bridge',id:'b0',min:6.28,prev:'042',code:'WITH дорогие AS (SELECT * FROM товары\n  WHERE цена > 100)\nSELECT COUNT(*) FROM дорогие;',
+     table:{name:'дорогие',head:['название','цена'],rows:[['кофе','349 ₽'],['сыр','210 ₽'],['яйца','119 ₽']],grid:'2fr 1.3fr'},hot:[0,1,2],
+     answers:['2','3','4'],right:1,answerText:'3 — кофе, сыр, яйца'},
+    {type:'boss',id:'h1',min:8.07,title:'Почему <em>так долго</em>?',text:'У нас <em>миллион</em> покупателей.<br>Поиск по телефону — 5 секунд!',
+     html:codeBox(sql("SELECT имя FROM покупатели\nWHERE телефон = '+7 905';"),'','margin-top:40px')},
+    {type:'cards',id:'t1',min:8.28,title:'Как <em>оглавление</em> книги',sub:'без него листаешь каждую страницу',
+     items:[['без индекса','?'],['с индексом','?']],note:'база тоже читает строку за строкой',
+     steps:[{at:.3,i:[0],cls:'off',text:['1 000 000 строк'],sound:'err'},{at:.6,i:[1],cls:'on',text:['≈ 20 шагов'],sound:'ding'}]},
+    {type:'code',id:'m1',min:8.28,title:'Создаём <em>индекс</em>',
+     code:'[[CREATE INDEX idx_телефон]]\n[[ON покупатели (телефон);]]',addAt:.06,
+     result:'5 с → <em>0.001 с</em>',steps:[{at:.65,result:true}]},
+    {type:'code',id:'m2',min:6.78,title:'Запрос <em>тот же</em>',sub:'база сама берёт оглавление',
+     code:"SELECT имя FROM покупатели\nWHERE телефон = '+7 905';",addAt:.06,
+     table:{name:'результат',head:['имя'],rows:[['Вика']],grid:'1fr'}},
+    {type:'trap',id:'l1',min:8.28,rule:'Каждый индекс <em>переписывается</em><br>при каждой новой строке',
+     bad:'CREATE INDEX … на каждый столбец',why:'→ INSERT и UPDATE тормозят',good:'индекс — только на то, по чему ищем'},
+    {type:'final',id:'f1',min:3.78,lines:['<em>Индекс</em> —','оглавление для базы'],sub:'поиск — мгновенно'},
+    {type:'task',id:'q1',min:8.78,question:'Какой запрос ускорит индекс на «город»?',
+     code:"1) WHERE город = 'Казань'\n2) WHERE цена > 100\n3) ORDER BY id",
+     answers:['1','2','3'],next:{num:'044',html:'<em>EXPLAIN</em> —<br>маршрут запроса →'}},
+  ]});
+</script></body></html>

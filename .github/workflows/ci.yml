@@ -1,4 +1,4 @@
-# CI: build the publisher and check the content waiting in the queues.
+# CI: build the publisher and check the queue (approved lessons have captions that fit every platform).
 name: CI
 
 on:
@@ -17,13 +17,10 @@ jobs:
         with:
           dotnet-version: "8.0.x"
 
-      - name: Install ffmpeg (ffprobe for audio checks)
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
-
       - name: Build
         run: dotnet build program -c Release -nologo
 
-      - name: Validate captions, covers and audio
+      - name: Validate queue and captions
         run: dotnet run --project program -c Release --no-build -- validate
 
       - name: Queue status

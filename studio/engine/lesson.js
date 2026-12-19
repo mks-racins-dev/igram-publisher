@@ -12,6 +12,8 @@
    final:  {lines:[html], sub}                                         — итог
    task:   {code, table, answers, next:{num, html}}                    — задача дня + анонс
    custom: {title, sub, html, run(t,d)}                                — метафора, рисуется вручную
+   cards:  {title, sub, items:[[слева, справа]], note, steps:[{at, i:[..], cls:'on|off|hot', text:[..], sound, gap}]}
+           — ряд карточек; шаг меняет правый текст и состояние (on = жёлтое окно, off = красное и гаснет)
 
    code в описании — обычный SQL: \n перенос, [[новое]] жёлтым, {{старое}} приглушённо.
    table: {name, head:[...], rows:[[...]], grid:'2fr 1.3fr', mini:true}
@@ -21,11 +23,12 @@
 const DB={
   товары:{head:['id','название','цена','остаток'],rows:ROWS},
   покупатели:{head:['id','имя','город','телефон'],rows:[[1,'Аня','Москва','+7 901'],[2,'Борис','Казань','NULL'],[3,'Вика','Москва','+7 905'],[4,'Глеб','Сочи','NULL'],[5,'Даша','Казань','+7 909']]},
+  поставщики:{head:['id','имя','город'],rows:[[1,'Молкомбинат','Казань'],[2,'Хлебзавод','Москва']]},
   чеки:{head:['id','покупатель_id','дата','сумма'],rows:[[1,1,'01.12','420'],[2,3,'01.12','89'],[3,1,'02.12','1 210'],[4,5,'03.12','349'],[5,2,'03.12','164']]},
 };
 
 /* ── подсветка SQL ── */
-const KW=new Set('SELECT FROM WHERE AND OR NOT ORDER BY ASC DESC LIMIT DISTINCT LIKE IN BETWEEN IS NULL COUNT SUM AVG MIN MAX GROUP HAVING AS INSERT INTO VALUES UPDATE SET DELETE JOIN LEFT RIGHT INNER OUTER ON PRIMARY FOREIGN KEY REFERENCES CREATE TABLE INT INTEGER TEXT VARCHAR DATE DECIMAL'.split(' '));
+const KW=new Set('OVER PARTITION CASE WHEN THEN ELSE END COALESCE ROW_NUMBER RANK LAG LEAD UPPER LOWER LENGTH EXTRACT DAY MONTH UNION ALL FULL EXISTS WITH INDEX EXPLAIN ANALYZE BEGIN COMMIT ROLLBACK UNIQUE CHECK VIEW GET EXPIRE SELECT FROM WHERE AND OR NOT ORDER BY ASC DESC LIMIT DISTINCT LIKE IN BETWEEN IS NULL COUNT SUM AVG MIN MAX GROUP HAVING AS INSERT INTO VALUES UPDATE SET DELETE JOIN LEFT RIGHT INNER OUTER ON PRIMARY FOREIGN KEY REFERENCES CREATE TABLE INT INTEGER TEXT VARCHAR DATE DECIMAL'.split(' '));
 const TABLES=new Set(Object.keys(DB).concat(['продажи','результат']));
 const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 function sql(src){
@@ -111,7 +114,7 @@ function LESSON(cfg){
           if(st.hot){rowsOf(tb).forEach((r,i)=>st.hot.includes(i)&&r.classList.add('hot')); sfx.pop()}
           if(st.keep){keepRows(tb,st.keep); sfx.whoosh()}
           if(st.sort){sortRows(tb,st.sort); sfx.whoosh()}
-          if(st.title){$('.tname',tb).textContent=st.title; tb.classList.add('pulse'); sfx.ding()}
+          if(st.title){tb.querySelector('.tname').textContent=st.title; tb.classList.add('pulse'); sfx.ding()}
           if(st.result){$('#'+s.id+'_r').classList.add('show'); sfx.ding()}
           if(st.fn)st.fn(tb);
         }))};
@@ -134,6 +137,16 @@ function LESSON(cfg){
         (s.table?tableHTML(s.table,s.id+'_t'):'')+answers(s.answers,s.id+'_a').replace('class="answer a"','class="answer a" style="margin-top:16px"')+
         `<div class="next a" style="margin-top:18px;padding:14px"><div class="t">ЗАВТРА · #${s.next.num}</div><div class="v">${s.next.html}</div></div>`);
       run=t=>cascade('#'+s.id,t+.2,.4);
+    }
+    else if(s.type==='cards'){
+      const it=s.items, R=i=>$$('#'+s.id+' .cd')[i];
+      html=sec(head(s.title,s.sub)+'<div class="cds">'+it.map(([l,r])=>`<div class="cd a"><span>${l}</span><div class="w">${r??''}</div></div>`).join('')+
+        (s.note?`<p class="a">${s.note}</p>`:'')+'</div>');
+      resets.push(()=>it.forEach(([l,r],i)=>{const e=R(i); e.classList.remove('on','off','hot'); e.querySelector('.w').innerHTML=r??''}));
+      run=(t,d)=>{cascade('#'+s.id,t+.2,.25);
+        (s.steps||[]).forEach(st=>(st.i||[]).forEach((i,k)=>at(t+d*(st.at+k*(st.gap??.06)),()=>{const e=R(i);
+          if(st.cls)e.classList.add(st.cls); if(st.text)e.querySelector('.w').innerHTML=st.text[k];
+          ({err:sfx.err,ding:sfx.ding,whoosh:sfx.whoosh}[st.sound]||sfx.pop)()})))};
     }
     else if(s.type==='custom'){
       html=sec((s.title?head(s.title,s.sub):'')+s.html, s.style||'');

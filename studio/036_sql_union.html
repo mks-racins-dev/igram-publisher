@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><title>#036 · SQL · UNION</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="engine/engine.css">
+</head>
+<body><div id="wrap"><div id="stage"></div></div>
+<script src="engine/engine.js"></script><script src="engine/lesson.js"></script><script src="audio/036/subs.js"></script>
+<script>
+const P=DB.покупатели.rows, SUP=DB.поставщики.rows, CH=DB.чеки.rows;
+LESSON({ep:'036', progress:.72,
+  keywords:['полк','друг под друг','повтор','дубл','столбц','поставщик','одну'],
+  scenes:[
+    {type:'bridge',id:'b0',min:6.56,prev:'035',code:"SELECT SUM(сумма) FROM чеки\nWHERE дата = '2026-12-01';",
+     table:{name:'чеки',head:['дата','сумма'],rows:CH.map(r=>['2026-12-0'+r[2][1],r[3]]),grid:'2fr 1.3fr'},hot:[0,1],
+     answers:['420','509','1 630'],right:1,answerText:'509 — два чека 1 декабря'},
+    {type:'boss',id:'h1',min:7.55,title:'Куда <em>везти</em> листовки?',text:'Нужны все города: и где покупатели,<br>и где <em>поставщики</em>.',
+     html:plainTable('поставщики',['имя','город'],SUP.map(r=>[r[1],r[2]]),'2fr 1.4fr')},
+    {type:'cards',id:'t1',min:7.56,title:'Две полки <em>в одну</em>',sub:'ставим друг под другом',
+     items:[['покупатели','?'],['покупатели','?'],['покупатели','?'],['поставщики','?'],['поставщики','?']],note:'это делает UNION',
+     steps:[{at:.35,i:[0,1,2],cls:'on',text:['Москва','Казань','Сочи'],gap:.08},{at:.6,i:[3,4],cls:'off',text:['Казань','Москва'],gap:.1,sound:'whoosh'}]},
+    {type:'code',id:'m1',min:8.56,title:'Пишем <em>UNION</em>',sub:'повторы убираются',
+     code:'SELECT город FROM покупатели\n[[UNION]]\nSELECT город FROM поставщики;',addAt:.06,
+     table:{name:'результат',head:['город'],rows:[['Москва'],['Казань'],['Сочи']],grid:'1fr'},steps:[{at:.7,title:'3 города'}]},
+    {type:'code',id:'m2',min:7.06,title:'<em>UNION ALL</em>',sub:'оставить все повторы',
+     code:'SELECT город FROM покупатели\n[[UNION ALL]]\nSELECT город FROM поставщики;',addAt:.06,
+     table:{name:'результат',head:['город'],rows:[...P.map(r=>[r[2]]),...SUP.map(r=>[r[2]])],grid:'1fr'}},
+    {type:'trap',id:'l1',min:8.06,rule:'Полки ставим друг под друга —<br>столбцов должно быть <em>поровну</em>',
+     bad:'SELECT имя, город FROM покупатели\nUNION SELECT город FROM поставщики;',why:'→ ошибка: 2 столбца и 1',good:'SELECT город FROM покупатели\nUNION SELECT город FROM поставщики;'},
+    {type:'final',id:'f1',min:4.06,lines:['<em>UNION</em> —','две полки в одну'],sub:'ALL — с повторами'},
+    {type:'task',id:'q1',min:9.06,code:'SELECT город FROM поставщики\nUNION\nSELECT город FROM покупатели\nWHERE id > 3;',
+     table:{name:'покупатели и поставщики',head:['таблица','id','город'],rows:[...P.map(r=>['покуп.',r[0],r[2]]),...SUP.map(r=>['пост.','—',r[2]])],grid:'1.3fr .7fr 1.6fr'},
+     answers:['2','3','4'],next:{num:'037',html:'<em>RIGHT и FULL JOIN</em> —<br>никого не терять →'}},
+  ]});
+</script></body></html>

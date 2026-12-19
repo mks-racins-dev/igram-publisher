@@ -1,85 +1,100 @@
 using System.Text.Json;
-using System.Text.RegularExpressions;
+using System.Text.Json.Serialization;
 
 namespace Publisher.Core;
 
-internal sealed record QueueItem(string Number, string VideoPath, string? CoverPath);
+/// <summary>An episode ready to publish: public URLs (Instagram, Threads) and local copies (YouTube).</summary>
+internal sealed record QueueItem(string Number, string VideoUrl, string CoverUrl, string VideoPath, string? CoverPath);
 
 internal sealed record Receipt(string Episode, string Platform, string Id, string? Url, DateTimeOffset PublishedAt);
 
+internal sealed record Approval(string Number, DateTimeOffset ApprovedAt, string? By);
+
 /// <summary>
-/// &lt;platform&gt;/to_publish  — NNN.mp4 (+ NNN.jpg) waiting to be published, lowest number first;
-/// &lt;platform&gt;/published   — the same files after publishing + NNN.json with the link.
+/// The whole queue lives in two kinds of small files; videos are not in git:
+///   queue/approved.json   — episodes you approved (written only by the review workflow / approve command);
+///   queue/&lt;platform&gt;.json — what that platform has published (written only by that platform's job).
+/// Each platform publishes strictly in order: the next episode is the lowest number it has not published yet,
+/// starting at startFrom. If that episode is not approved yet, the platform waits.
 /// </summary>
-internal sealed partial class PublishQueue
+internal static class Queue
 {
     public static readonly string[] Platforms = ["instagram", "youtube", "threads"];
 
-    private static readonly JsonSerializerOptions Json = new()
+    internal static readonly JsonSerializerOptions Json = new()
     {
         WriteIndented = true,
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     };
 
-    public PublishQueue(Settings settings, string platform)
+    public static string Dir(Settings s) => s.PathOf("queue");
+
+    // ── approved ──
+    private sealed record ApprovedFile(List<Approval> Episodes);
+
+    public static IReadOnlyList<Approval> Approved(Settings s)
     {
-        Platform = platform;
-        ToPublishDir = settings.PathOf(platform, "to_publish");
-        PublishedDir = settings.PathOf(platform, "published");
+        var file = Path.Combine(Dir(s), "approved.json");
+        if (!File.Exists(file)) return [];
+        return (JsonSerializer.Deserialize<ApprovedFile>(File.ReadAllText(file), Json)?.Episodes ?? [])
+            .OrderBy(a => a.Number, StringComparer.Ordinal).ToList();
     }
 
-    public string Platform { get; }
-    public string ToPublishDir { get; }
-    public string PublishedDir { get; }
+    public static bool IsApproved(Settings s, string number) => Approved(s).Any(a => a.Number == number);
 
-    [GeneratedRegex(@"^\d{3}$")]
-    private static partial Regex EpisodeNumber();
-
-    public IReadOnlyList<QueueItem> Pending() =>
-        Numbers(ToPublishDir, "*.mp4").Select(n => ItemIn(ToPublishDir, n)).ToList();
-
-    public QueueItem? FindPending(string number) =>
-        File.Exists(Path.Combine(ToPublishDir, $"{number}.mp4")) ? ItemIn(ToPublishDir, number) : null;
-
-    public IReadOnlyList<string> PublishedNumbers() =>
-        Numbers(PublishedDir, "*.json").Union(Numbers(PublishedDir, "*.mp4")).Order(StringComparer.Ordinal).ToList();
-
-    public bool IsPending(string number) => File.Exists(Path.Combine(ToPublishDir, $"{number}.mp4"));
-
-    public bool IsPublished(string number) =>
-        File.Exists(Path.Combine(PublishedDir, $"{number}.json")) || File.Exists(Path.Combine(PublishedDir, $"{number}.mp4"));
-
-    public Receipt? ReadReceipt(string number)
+    public static void Approve(Settings s, IEnumerable<string> numbers, string? by)
     {
-        var file = Path.Combine(PublishedDir, $"{number}.json");
-        return File.Exists(file) ? JsonSerializer.Deserialize<Receipt>(File.ReadAllText(file), Json) : null;
+        var list = Approved(s).ToList();
+        foreach (var n in numbers)
+            if (list.All(a => a.Number != n)) list.Add(new Approval(n, DateTimeOffset.UtcNow, by));
+        Directory.CreateDirectory(Dir(s));
+        File.WriteAllText(Path.Combine(Dir(s), "approved.json"),
+            JsonSerializer.Serialize(new ApprovedFile(list.OrderBy(a => a.Number, StringComparer.Ordinal).ToList()), Json) + "\n");
     }
 
-    /// <summary>Moves the item's files to published/ and writes NNN.json.</summary>
-    public void MarkPublished(QueueItem item, Receipt receipt)
+    // ── per platform ──
+    internal sealed class PlatformFile
     {
-        Directory.CreateDirectory(PublishedDir);
-        foreach (var file in new[] { item.VideoPath, item.CoverPath })
+        public string StartFrom { get; set; } = "001";
+        public SortedDictionary<string, Receipt> Published { get; set; } = new(StringComparer.Ordinal);
+    }
+
+    public static PlatformFile Load(Settings s, string platform)
+    {
+        var file = Path.Combine(Dir(s), $"{platform}.json");
+        return File.Exists(file)
+            ? JsonSerializer.Deserialize<PlatformFile>(File.ReadAllText(file), Json) ?? new PlatformFile()
+            : new PlatformFile();
+    }
+
+    public static void Save(Settings s, string platform, PlatformFile state)
+    {
+        Directory.CreateDirectory(Dir(s));
+        File.WriteAllText(Path.Combine(Dir(s), $"{platform}.json"), JsonSerializer.Serialize(state, Json) + "\n");
+    }
+
+    public static void MarkPublished(Settings s, string platform, Receipt receipt)
+    {
+        var state = Load(s, platform);
+        state.Published[receipt.Episode] = receipt;
+        Save(s, platform, state);
+    }
+
+    /// <summary>Next episodes for a platform, in order. Stops at the first one that is not approved.</summary>
+    public static (IReadOnlyList<string> Ready, string? WaitingFor) Next(Settings s, string platform, int count)
+    {
+        var state = Load(s, platform);
+        var approved = Approved(s).Select(a => a.Number).ToHashSet();
+        var ready = new List<string>();
+        for (var n = int.Parse(state.StartFrom); n <= 999 && ready.Count < count; n++)
         {
-            if (file is null || !File.Exists(file)) continue;
-            File.Move(file, Path.Combine(PublishedDir, Path.GetFileName(file)), overwrite: true);
+            var number = n.ToString("000");
+            if (state.Published.ContainsKey(number)) continue;
+            if (!approved.Contains(number)) return (ready, number);
+            ready.Add(number);
         }
-        File.WriteAllText(Path.Combine(PublishedDir, $"{item.Number}.json"), JsonSerializer.Serialize(receipt, Json));
+        return (ready, null);
     }
-
-    private static QueueItem ItemIn(string dir, string number)
-    {
-        var cover = Path.Combine(dir, $"{number}.jpg");
-        return new QueueItem(number, Path.Combine(dir, $"{number}.mp4"), File.Exists(cover) ? cover : null);
-    }
-
-    private static IEnumerable<string> Numbers(string dir, string pattern) =>
-        Directory.Exists(dir)
-            ? Directory.GetFiles(dir, pattern)
-                .Select(Path.GetFileNameWithoutExtension)
-                .Where(n => n is not null && EpisodeNumber().IsMatch(n))
-                .Select(n => n!)
-                .Order(StringComparer.Ordinal)
-            : [];
 }

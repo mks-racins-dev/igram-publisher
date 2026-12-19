@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><title>#050 · SQL · Финальный босс Middle</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="engine/engine.css">
+</head>
+<body><div id="wrap"><div id="stage"></div></div>
+<script src="engine/engine.js"></script><script src="engine/lesson.js"></script><script src="audio/050/subs.js"></script>
+<script>
+const RES={name:'результат',head:['город','имя','всего','место'],rows:[['Москва','Аня','1 630','·'],['Москва','Вика','89','·'],['Казань','Даша','349','·'],['Казань','Борис','164','·']],grid:'1.4fr 1.2fr 1.2fr .9fr'};
+LESSON({ep:'050', progress:1,
+  keywords:['финальн','босс','лучш','каждом город','черновик','senior','поздравля','пятьдесят'],
+  scenes:[
+    {type:'bridge',id:'b0',min:6.81,prev:'049',code:"SET цена:хлеб 45\nSET цена:хлеб 50\nGET цена:хлеб",
+     answers:['45','50','95'],right:1,answerText:'50 — новое значение заменило старое'},
+    {type:'boss',id:'h1',min:7.81,title:'Финальный <em>босс</em>',text:'Кто лучший покупатель<br><em>в каждом городе</em>?',
+     chips:[['WITH','черновик'],['JOIN','имена'],['PARTITION BY','города']]},
+    {type:'code',id:'m1',min:9.81,title:'Шаг 1: <em>черновик</em>',sub:'кто сколько потратил',
+     code:'[[WITH т AS (]]\n  SELECT п.город, п.имя, SUM(ч.сумма) AS всего\n  FROM чеки AS ч JOIN покупатели AS п\n    ON п.id = ч.покупатель_id\n  GROUP BY п.город, п.имя[[)]]',addAt:.06},
+    {type:'code',id:'m2',min:10.31,title:'Шаг 2: <em>место в городе</em>',
+     code:'SELECT город, имя, всего,\n  [[RANK() OVER (PARTITION BY город]]\n  [[ORDER BY всего DESC) AS место]]\nFROM т;',addAt:.06,table:RES,
+     steps:[{at:.65,fn:tb=>{rowsOf(tb).forEach((r,k)=>r.lastChild.innerHTML=`<b style="color:var(--acc)">${[1,2,1,2][k]}</b>`); sfx.ding()}},{at:.75,hot:[0,2]}]},
+    {type:'final',id:'s1',min:8.6,lines:['<em>Окна · CTE · JOIN</em>','<em>индексы · транзакции</em>'],sub:'пятьдесят уроков — ты это всё знаешь'},
+    {type:'final',id:'f1',min:5.32,lines:['Middle <em>пройден</em>!','Дальше — <em>Senior</em>'],sub:''},
+    {type:'task',id:'q1',min:9.81,question:'У скольких строк место = 1?',code:'SELECT город, имя,\n  RANK() OVER (PARTITION BY город\n  ORDER BY всего DESC) AS место\nFROM т;',
+     table:{name:'т',head:['город','имя','всего'],rows:RES.rows.map(r=>r.slice(0,3)),grid:'1.4fr 1.2fr 1.2fr'},
+     answers:['1','2','4'],next:{num:'051',html:'<em>Сезон 3</em> —<br>скоро →'}},
+  ]});
+</script></body></html>

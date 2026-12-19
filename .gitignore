@@ -12,3 +12,11 @@ program/obj/
 # studio temp
 studio/out/
 __pycache__/
+
+# videos are not in git: masters stay local, published copies live in GitHub Releases (ep-NNN)
+videos/
+*.mp4
+# old folder queues (replaced by queue/*.json)
+instagram/
+youtube/
+threads/

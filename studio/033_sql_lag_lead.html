@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><title>#033 · SQL · LAG и LEAD</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="engine/engine.css">
+</head>
+<body><div id="wrap"><div id="stage"></div></div>
+<script src="engine/engine.js"></script><script src="engine/lesson.js"></script><script src="audio/033/subs.js"></script>
+<script>
+const CH=DB.чеки.rows, S=CH.map(r=>r[3]);
+LESSON({ep:'033', progress:.66,
+  keywords:['сосед','назад','вперёд','прошл','следующ','очеред','первого','никого'],
+  scenes:[
+    {type:'bridge',id:'b0',min:6.69,prev:'032',code:'SELECT id, SUM(сумма) OVER\n  (PARTITION BY покупатель_id) FROM чеки;',
+     table:{name:'результат',head:['id','итог'],rows:[[1,'1 630'],[2,'89'],[3,'1 630'],[4,'349'],[5,'164']],grid:'1fr 1.5fr'},hot:[2],
+     answers:['420','1 210','1 630'],right:2,answerText:'1 630 — вся корзина Ани'},
+    {type:'boss',id:'h1',min:6.69,title:'Выросли <em>или упали</em>?',text:'Сравни каждый чек<br><em>с предыдущим</em>.',
+     html:plainTable('чеки',['id','сумма'],CH.map(r=>[r[0],r[3]]),'1fr 1.5fr')},
+    {type:'cards',id:'t1',min:7.69,title:'Оглянуться <em>на соседа</em>',sub:'как в очереди: кто стоял передо мной?',
+     items:CH.map(r=>['#'+r[0]+' · '+r[3],'?']),note:'LAG — назад, LEAD — вперёд',
+     steps:[{at:.35,i:[0,1,2,3,4],cls:'on',text:['никого',...S.slice(0,4)],gap:.07}]},
+    {type:'code',id:'m1',min:8.69,title:'Пишем <em>LAG</em>',sub:'значение из прошлой строки',
+     code:'SELECT id, сумма,\n  [[LAG(сумма) OVER (ORDER BY id)]]\nFROM чеки;',addAt:.06,
+     table:{name:'результат',head:['id','сумма','прошлый'],rows:CH.map((r,i)=>[r[0],r[3],i?S[i-1]:'NULL']),grid:'.8fr 1.4fr 1.4fr'},steps:[{at:.65,hot:[1,2,3,4]}]},
+    {type:'code',id:'m2',min:7.19,title:'А <em>LEAD</em> — вперёд',sub:'значение из следующей строки',
+     code:'[[LEAD(сумма) OVER (ORDER BY id)]]',addAt:.06,
+     table:{name:'результат',head:['id','сумма','следующий'],rows:CH.map((r,i)=>[r[0],r[3],i<4?S[i+1]:'NULL']),grid:'.8fr 1.4fr 1.4fr'}},
+    {type:'trap',id:'l1',min:8.19,rule:'У первой строки <em>нет</em> прошлой.<br>LAG вернёт NULL',
+     bad:'сумма - LAG(сумма) OVER (ORDER BY id)',why:'→ у первого чека NULL',good:'сумма - COALESCE(LAG(сумма)\n  OVER (ORDER BY id), 0)'},
+    {type:'final',id:'f1',min:4.64,lines:['<em>LAG</em> — назад','<em>LEAD</em> — вперёд'],sub:'сравнить строку с соседом'},
+    {type:'task',id:'q1',min:8.69,question:'Что будет у чека #4?',code:'SELECT id, LEAD(сумма)\n  OVER (ORDER BY id)\nFROM чеки;',
+     table:{name:'чеки',head:['id','сумма'],rows:CH.map(r=>[r[0],r[3]]),grid:'1fr 1.5fr'},
+     answers:['349','164','NULL'],next:{num:'034',html:'<em>Строки</em> —<br>UPPER и склейка →'}},
+  ]});
+</script></body></html>

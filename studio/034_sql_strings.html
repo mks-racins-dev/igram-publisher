@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><title>#034 · SQL · Строки</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="engine/engine.css">
+</head>
+<body><div id="wrap"><div id="stage"></div></div>
+<script src="engine/engine.js"></script><script src="engine/lesson.js"></script><script src="audio/034/subs.js"></script>
+<script>
+const CH=DB.чеки.rows, N=ROWS.map(r=>r[1]), PR=ROWS.map(r=>r[2].replace(' ₽',''));
+LESSON({ep:'034', progress:.68,
+  keywords:['ценник','этикет','больш','склеи','букв','длин','палочк','плюс'],
+  scenes:[
+    {type:'bridge',id:'b0',min:6.68,prev:'033',code:'SELECT id, LEAD(сумма)\n  OVER (ORDER BY id) FROM чеки;',
+     table:{name:'результат',head:['id','следующий'],rows:CH.map((r,i)=>[r[0],i<4?CH[i+1][3]:'NULL']),grid:'1fr 1.5fr'},hot:[3],
+     answers:['349','164','NULL'],right:1,answerText:'164 — сумма чека #5'},
+    {type:'boss',id:'h1',min:7.4,title:'Ценники <em>на витрину</em>',text:'Сделай ценники крупно:<br><em>«МОЛОКО: 89 ₽»</em>.',
+     html:plainTable('товары',['название','цена'],ROWS.map(r=>[r[1],r[2]]),'2fr 1.3fr')},
+    {type:'cards',id:'t1',min:7.57,title:'Этикет-<em>машинка</em>',sub:'большие буквы + склейка',
+     items:ROWS.map(r=>[r[1],'?']),
+     steps:[{at:.35,i:[0,1,2,3,4],cls:'on',text:N.map((n,i)=>n.toUpperCase()+': '+PR[i]+' ₽'),gap:.07}]},
+    {type:'code',id:'m1',min:9.07,title:'<em>UPPER</em> и <em>||</em>',sub:'большие буквы и склейка',
+     code:"SELECT [[UPPER(название)]]\n  [[|| ': ' || цена || ' ₽']]\nFROM товары;",addAt:.06,
+     table:{name:'результат',head:['ценник'],rows:N.map((n,i)=>[n.toUpperCase()+': '+PR[i]+' ₽']),grid:'1fr'}},
+    {type:'code',id:'m2',min:7.07,title:'<em>LENGTH</em> — длина',sub:'сколько букв',
+     code:'SELECT название, [[LENGTH(название)]]\nFROM товары;',addAt:.06,
+     table:{name:'результат',head:['название','букв'],rows:N.map(n=>[n,n.length]),grid:'2fr 1fr'}},
+    {type:'trap',id:'l1',min:8.07,rule:'Текст склеивают <em>двумя палочками</em> ||.<br>Плюс — для чисел',
+     bad:"название + ' ₽'",why:'→ ошибка или 0: плюс считает числа',good:"название || ' ₽'"},
+    {type:'final',id:'f1',min:4.07,lines:['<em>UPPER</em>, <em>LENGTH</em>, <em>||</em>'],sub:'текст можно менять прямо в запросе'},
+    {type:'task',id:'q1',min:8.57,question:'Какое число вернёт запрос?',code:'SELECT COUNT(*) FROM товары\nWHERE LENGTH(название) = 4;',
+     table:{name:'товары',head:['название'],rows:N.map(n=>[n]),grid:'1fr'},
+     answers:['2','3','4'],next:{num:'035',html:'<em>Даты</em> —<br>календарь кассы →'}},
+  ]});
+</script></body></html>

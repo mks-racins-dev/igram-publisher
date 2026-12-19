@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><title>#031 · SQL · ROW_NUMBER и RANK</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="engine/engine.css">
+</head>
+<body><div id="wrap"><div id="stage"></div></div>
+<script src="engine/engine.js"></script><script src="engine/lesson.js"></script><script src="audio/031/subs.js"></script>
+<script>
+const CH=DB.чеки.rows;
+const num=tb=>{rowsOf(tb).forEach((r,k)=>{r.lastChild.innerHTML=`<b style="color:var(--acc)">${k+1}</b>`}); sfx.ding()};
+LESSON({ep:'031', progress:.62,
+  keywords:['пьедестал','мест','номер','порядок','ничья','одинаков','случайн'],
+  scenes:[
+    {type:'bridge',id:'b0',min:8.53,prev:'030',code:"SELECT id, CASE WHEN сумма > 300\n  THEN 'крупный' ELSE 'мелкий' END\nFROM чеки;",
+     table:{name:'чеки',head:['id','сумма'],rows:CH.map(r=>[r[0],r[3]]),grid:'1fr 1.5fr'},hot:[0,2,3],
+     answers:['2','3','5'],right:1,answerText:'3 — 420, 1 210 и 349'},
+    {type:'boss',id:'h1',min:7.06,title:'Места <em>на пьедестале</em>',text:'Пронумеруй чеки:<br><em>самый большой — первый</em>.',
+     html:plainTable('чеки',['id','сумма'],CH.map(r=>[r[0],r[3]]),'1fr 1.5fr')},
+    {type:'code',id:'m1',min:10.06,title:'Пишем <em>ROW_NUMBER</em>',sub:'окно с порядком внутри',
+     code:'SELECT id, сумма,\n  [[ROW_NUMBER() OVER]]\n  [[(ORDER BY сумма DESC)]]\nFROM чеки;',addAt:.06,
+     table:{name:'результат',head:['id','сумма','место'],rows:CH.map(r=>[r[0],r[3],'·']),grid:'.8fr 1.4fr 1fr'},
+     steps:[{at:.5,sort:[2,0,3,4,1]},{at:.62,fn:num}]},
+    {type:'cards',id:'t1',min:9.25,title:'А если <em>ничья</em>?',sub:'два чека по 420',
+     items:[['чек · 420','?'],['чек · 420','?'],['чек · 349','?']],
+     steps:[{at:.25,i:[0,1,2],cls:'on',text:['1','2','3'],gap:.06},{at:.6,i:[0,1,2],cls:'hot',text:['1','1','3'],gap:.06,sound:'ding'}],note:'ROW_NUMBER: 1, 2, 3 · RANK: 1, 1, 3'},
+    {type:'trap',id:'l1',min:8.56,rule:'Номер без порядка — <em>случайный</em>.<br>Внутри OVER нужен ORDER BY',
+     bad:'ROW_NUMBER() OVER ()',why:'→ номера в случайном порядке',good:'ROW_NUMBER() OVER (ORDER BY сумма DESC)'},
+    {type:'final',id:'f1',min:5.97,lines:['<em>ROW_NUMBER</em> — номер','<em>RANK</em> — место с ничьей'],sub:'порядок задаёт ORDER BY в OVER'},
+    {type:'task',id:'q1',min:9.06,question:'Какой номер у сыра?',code:'SELECT название, ROW_NUMBER()\n  OVER (ORDER BY цена)\nFROM товары;',
+     table:{name:'товары',head:['название','цена'],rows:ROWS.map(r=>[r[1],r[2]]),grid:'2fr 1.3fr'},
+     answers:['3','4','5'],next:{num:'032',html:'<em>PARTITION BY</em> —<br>окно в каждой корзине →'}},
+  ]});
+</script></body></html>

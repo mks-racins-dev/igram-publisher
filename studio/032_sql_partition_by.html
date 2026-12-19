@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><title>#032 · SQL · PARTITION BY</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="engine/engine.css">
+</head>
+<body><div id="wrap"><div id="stage"></div></div>
+<script src="engine/engine.js"></script><script src="engine/lesson.js"></script><script src="audio/032/subs.js"></script>
+<script>
+const CH=DB.чеки.rows, NM={1:'Аня',2:'Борис',3:'Вика',5:'Даша'};
+const SUMS={1:'1 630',2:'164',3:'89',5:'349'};
+LESSON({ep:'032', progress:.64,
+  keywords:['перегородк','корзин','своё','свой','каждого','схлопыв','строки'],
+  scenes:[
+    {type:'bridge',id:'b0',min:6.58,prev:'031',code:'SELECT название, ROW_NUMBER()\n  OVER (ORDER BY цена) FROM товары;',
+     table:{name:'результат',head:['название','номер'],rows:[['хлеб','1'],['молоко','2'],['яйца','3'],['сыр','4'],['кофе','5']],grid:'2fr 1fr'},hot:[3],
+     answers:['3','4','5'],right:1,answerText:'4 — сыр четвёртый по цене'},
+    {type:'boss',id:'h1',min:6.58,title:'У каждого <em>свой</em> счёт',text:'Пронумеруй покупки<br><em>отдельно для каждого</em> покупателя.',
+     html:plainTable('чеки',['id','покупатель_id','дата'],CH.map(r=>[r[0],r[1],r[2]]),'.8fr 1.6fr 1.2fr')},
+    {type:'cards',id:'t1',min:8.08,title:'Окно <em>с перегородками</em>',sub:'у каждой корзины своё окно',
+     items:[['Аня · 01.12','?'],['Аня · 02.12','?'],['Борис · 03.12','?'],['Вика · 01.12','?'],['Даша · 03.12','?']],note:'это делает PARTITION BY',
+     steps:[{at:.4,i:[0,1],cls:'on',text:['№1','№2'],gap:.08},{at:.6,i:[2,3,4],cls:'on',text:['№1','№1','№1'],gap:.06}]},
+    {type:'code',id:'m1',min:9.08,title:'Пишем <em>PARTITION BY</em>',
+     code:'SELECT id, покупатель_id, ROW_NUMBER()\n  OVER ([[PARTITION BY покупатель_id]]\n        ORDER BY дата)\nFROM чеки;',addAt:.06,
+     table:{name:'результат',head:['id','покупатель','номер'],rows:CH.map(r=>[r[0],NM[r[1]],'·']),grid:'.8fr 1.6fr 1fr'},
+     steps:[{at:.5,sort:[0,2,4,1,3]},{at:.62,fn:tb=>{rowsOf(tb).forEach((r,k)=>r.lastChild.innerHTML=`<b style="color:var(--acc)">${[1,2,1,1,1][k]}</b>`); sfx.ding()}}]},
+    {type:'code',id:'m2',min:7.08,title:'И с <em>суммой</em>',sub:'итог корзины рядом с каждым чеком',
+     code:'SUM(сумма) OVER\n  ([[PARTITION BY покупатель_id]])',addAt:.06,
+     table:{name:'результат',head:['id','покупатель','итог'],rows:CH.map(r=>[r[0],NM[r[1]],SUMS[r[1]]]),grid:'.8fr 1.6fr 1.2fr'},steps:[{at:.6,hot:[0,2]}]},
+    {type:'trap',id:'l1',min:8.08,rule:'GROUP BY <em>схлопывает</em> корзину в строку.<br>PARTITION BY строки оставляет',
+     bad:'SELECT id, SUM(сумма) FROM чеки\nGROUP BY покупатель_id;',why:'→ ошибка: id не в группе',good:'SELECT id, SUM(сумма) OVER\n  (PARTITION BY покупатель_id) FROM чеки;'},
+    {type:'final',id:'f1',min:4.45,lines:['<em>PARTITION BY</em> —','окно для каждой корзины'],sub:'строки остаются'},
+    {type:'task',id:'q1',min:8.58,question:'Что будет у чека #3?',code:'SELECT id, SUM(сумма) OVER\n  (PARTITION BY покупатель_id)\nFROM чеки;',
+     table:{name:'чеки',head:['id','покупатель_id','сумма'],rows:CH.map(r=>[r[0],r[1],r[3]]),grid:'.8fr 1.8fr 1.3fr'},
+     answers:['420','1 210','1 630'],next:{num:'033',html:'<em>LAG и LEAD</em> —<br>сравнить с соседом →'}},
+  ]});
+</script></body></html>

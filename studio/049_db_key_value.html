@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><title>#049 · Redis · Ключ-значение</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="engine/engine.css">
+</head>
+<body><div id="wrap"><div id="stage"></div></div>
+<script src="engine/engine.js"></script><script src="engine/lesson.js"></script><script src="audio/049/subs.js"></script>
+<script>
+LESSON({ep:'049', lang:'NoSQL', progress:.98,
+  keywords:['шкафчик','номерок','ключ','памят','мгновен','исчез','поиск','отчёт'],
+  scenes:[
+    {type:'bridge',id:'b0',min:6.24,prev:'048',code:"UPDATE покупатели SET город = 'Сочи'\nWHERE имя = 'Аня';",
+     answers:['1','2','5'],right:0,answerText:'1 — город хранится в одном месте'},
+    {type:'boss',id:'h1',min:7.31,title:'Сайт <em>тормозит</em>',text:'Тысяча посетителей кладут товары<br>в корзину. <em>База не успевает!</em>',
+     html:'<div class="sub a" style="margin-top:40px">каждый клик — запись в таблицу</div>'},
+    {type:'cards',id:'t1',min:8.24,title:'Шкафчики <em>с номерками</em>',sub:'дал номерок — сразу получил вещи',
+     items:[['корзина:42','?'],['корзина:43','?'],['корзина:44','?']],note:'ключ → значение, без полок и столбцов',
+     steps:[{at:.35,i:[0,1,2],cls:'on',text:['молоко, хлеб','кофе','сыр, яйца'],gap:.1}]},
+    {type:'code',id:'m1',min:8.74,title:'Это <em>Redis</em>',sub:'база «ключ — значение» в памяти',
+     code:"[[SET]] корзина:42 'молоко, хлеб'\n[[GET]] корзина:42",addAt:.06,result:'→ <em>молоко, хлеб</em>',steps:[{at:.65,result:true}]},
+    {type:'code',id:'m2',min:7.24,title:'Шкафчик <em>на время</em>',sub:'ушёл посетитель — корзина исчезла',
+     code:'[[EXPIRE]] корзина:42 3600',addAt:.06,result:'через час — <em>пусто</em>',steps:[{at:.6,result:true}]},
+    {type:'trap',id:'l1',min:8.24,rule:'В шкафчиках <em>нет поиска</em>.<br>Отчёты и вопросы — только в SQL',
+     bad:"«найди все корзины,\n где есть молоко» → Redis",why:'→ нет WHERE: перебор всех ключей',good:'быстро по ключу — Redis\nвопросы и отчёты — SQL'},
+    {type:'final',id:'f1',min:3.74,lines:['<em>Redis</em> —','шкафчики с номерками'],sub:'мгновенно по ключу'},
+    {type:'task',id:'q1',min:8.74,question:'Что вернёт GET?',code:"SET цена:хлеб 45\nSET цена:хлеб 50\nGET цена:хлеб",
+     answers:['45','50','95'],next:{num:'050',html:'<em>Финальный босс</em> —<br>переход в Senior →'}},
+  ]});
+</script></body></html>

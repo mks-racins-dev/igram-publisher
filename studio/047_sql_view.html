@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><title>#047 · SQL · VIEW</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="engine/engine.css">
+</head>
+<body><div id="wrap"><div id="stage"></div></div>
+<script src="engine/engine.js"></script><script src="engine/lesson.js"></script><script src="audio/047/subs.js"></script>
+<script>
+const TR={name:'траты',head:['имя','всего'],rows:[['Аня','1 630'],['Борис','164'],['Вика','89'],['Даша','349']],grid:'1.5fr 1.5fr'};
+LESSON({ep:'047', progress:.94,
+  keywords:['витрин','каждый день','копи','живы','сразу','одно слово','хранит'],
+  scenes:[
+    {type:'bridge',id:'b0',min:6.5,prev:'046',code:"1) VALUES (6, 'чай', 0)\n2) VALUES (7, NULL, 50)\n3) VALUES (8, 'сок', 99)",
+     answers:['1','2','3'],right:2,answerText:'3 — цена 0 и NULL не проходят'},
+    {type:'boss',id:'h1',min:7,title:'Опять <em>этот отчёт</em>',text:'Каждое утро мне нужен<br>один и тот же <em>длинный</em> запрос.',
+     html:codeBox(sql('SELECT п.имя, SUM(ч.сумма) AS всего\nFROM чеки AS ч\nJOIN покупатели AS п ON п.id = ч.покупатель_id\nGROUP BY п.имя;'),'','margin-top:40px;font-size:34px')},
+    {type:'cards',id:'t1',min:7.5,title:'Готовая <em>витрина</em>',sub:'один раз оформили — смотрим каждый день',
+     items:[['длинный запрос','?'],['витрина «траты»','?']],note:'это делает VIEW',
+     steps:[{at:.3,i:[0],cls:'off',text:['4 строки кода'],sound:'whoosh'},{at:.55,i:[1],cls:'on',text:['одно слово'],sound:'ding'}]},
+    {type:'code',id:'m1',min:9,title:'Пишем <em>CREATE VIEW</em>',
+     code:'[[CREATE VIEW траты AS]]\nSELECT п.имя, SUM(ч.сумма) AS всего\nFROM чеки AS ч JOIN покупатели AS п\n  ON п.id = ч.покупатель_id GROUP BY п.имя;',addAt:.06},
+    {type:'code',id:'m2',min:7,title:'Пользуемся',sub:'как обычной таблицей',
+     code:'SELECT * FROM [[траты]];',addAt:.06,table:TR},
+    {type:'trap',id:'l1',min:8.5,rule:'VIEW <em>не копия</em>. Он не хранит данные,<br>а каждый раз считает заново',
+     bad:'«сделаю VIEW — и данные замрут»',why:'→ нет: новый чек виден сразу',good:'VIEW = сохранённый запрос'},
+    {type:'final',id:'f1',min:4,lines:['<em>VIEW</em> —','сохранённый запрос'],sub:'витрина над живыми данными'},
+    {type:'task',id:'q1',min:9,question:'Сколько будет у Вики?',code:"INSERT INTO чеки\nVALUES (6, 3, '2026-12-04', 100);\nSELECT всего FROM траты\nWHERE имя = 'Вика';",
+     table:TR,answers:['89','100','189'],next:{num:'048',html:'<em>Нормализация</em> —<br>не повторяйся →'}},
+  ]});
+</script></body></html>

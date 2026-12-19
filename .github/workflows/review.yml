@@ -1,0 +1,87 @@
+# Review: watch the uploaded lessons, then press Approve — they join every platform's queue.
+# Started by `upload NNN` (or by hand: Actions → Review → Run workflow).
+# The "approval" environment has you as required reviewer: the approve job waits for your click.
+name: Review
+
+on:
+  workflow_dispatch:
+    inputs:
+      episodes:
+        description: "Номера уроков: 026 или 026,027 или 026-030"
+        type: string
+        required: true
+
+run-name: "Одобрить #${{ inputs.episodes }}"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: queue-approved
+  cancel-in-progress: false
+
+jobs:
+  preview:
+    name: "Посмотри уроки"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ссылки на видео, обложки и подписи
+        env:
+          EPISODES: ${{ inputs.episodes }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          expand() { echo "$1" | tr ',' '\n' | while IFS=- read a b; do seq -f '%03g' "$((10#$a))" "$((10#${b:-$a}))"; done; }
+          {
+            echo "## На одобрение: #$EPISODES"
+            echo
+            echo "Посмотри видео и нажми **Review deployments → approval → Approve and deploy** вверху этой страницы."
+            echo
+          } >> "$GITHUB_STEP_SUMMARY"
+          for n in $(expand "$EPISODES"); do
+            base="https://github.com/$REPO/releases/download/ep-$n"
+            if ! curl -sfIL "$base/$n.mp4" > /dev/null; then
+              echo "::error::#$n: нет видео в релизе ep-$n (сначала upload $n)"; exit 1
+            fi
+            {
+              echo "### #$n · [▶ смотреть видео]($base/$n.mp4) · [релиз](https://github.com/$REPO/releases/tag/ep-$n)"
+              echo
+              echo "<img src=\"$base/$n.jpg\" width=\"220\">"
+              echo
+              echo '```'
+              curl -sfL "$base/$n.md" || echo "(нет подписи)"
+              echo '```'
+              echo
+            } >> "$GITHUB_STEP_SUMMARY"
+          done
+
+  approve:
+    name: "Одобрить"
+    needs: preview
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: approval
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Добавить в очередь
+        env:
+          EPISODES: ${{ inputs.episodes }}
+        run: dotnet run --project program -c Release -- approve "$EPISODES"
+
+      - name: Commit
+        env:
+          EPISODES: ${{ inputs.episodes }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add queue/approved.json
+          git diff --cached --quiet && { echo "Уже одобрено"; exit 0; }
+          git commit -m "approve: #$EPISODES [skip ci]"
+          for i in 1 2 3 4 5; do git pull --rebase --quiet && git push && exit 0; sleep $((i * 3)); done
+          echo "::error::Не удалось запушить"; exit 1

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><title>#030 · SQL · Босс-урок 4</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="engine/engine.css">
+</head>
+<body><div id="wrap"><div id="stage"></div></div>
+<script src="engine/engine.js"></script><script src="engine/lesson.js"></script><script src="audio/030/subs.js"></script>
+<script>
+const P=DB.покупатели.rows, CH=DB.чеки.rows;
+LESSON({ep:'030', progress:.60,
+  keywords:['босс','клиент','зона','регион','ELSE','отчёт','четыре'],
+  scenes:[
+    {type:'bridge',id:'b0',min:7.09,prev:'029',code:"SELECT COUNT(*) FROM покупатели\nWHERE COALESCE(телефон, 'нет') = 'нет';",
+     table:{name:'покупатели',head:['имя','телефон'],rows:P.map(r=>[r[1],r[3]]),grid:'1.3fr 2fr'},hot:[1,3],
+     answers:['1','2','3'],right:1,answerText:'2 — Борис и Глеб'},
+    {type:'boss',id:'h1',min:8.08,title:'Босс-урок <em>4</em>',text:'Нужен отчёт: клиент, телефон<br>и зона — <em>Москва или регион</em>.',
+     chips:[['AS','имена'],['COALESCE','телефон'],['CASE','зона']]},
+    {type:'code',id:'m1',min:8.09,title:'Шаг 1: <em>имена</em>',sub:'AS и COALESCE',
+     code:"SELECT имя [[AS клиент]],\n  [[COALESCE(телефон, 'нет') AS тел]]\nFROM покупатели;",addAt:.06,
+     table:{name:'результат',head:['клиент','тел'],rows:P.map(r=>[r[1],r[3]==='NULL'?'нет':r[3]]),grid:'1.3fr 2fr'}},
+    {type:'code',id:'m2',min:9.09,title:'Шаг 2: <em>зона</em>',sub:'CASE',
+     code:"{{SELECT имя AS клиент, …,}}\n  [[CASE WHEN город = 'Москва']]\n  [[THEN 'МСК' ELSE 'регион' END]]\n  [[AS зона]] {{FROM покупатели;}}",addAt:.06,
+     table:{name:'результат',head:['клиент','зона'],rows:P.map(r=>[r[1],r[2]==='Москва'?'МСК':'регион']),grid:'1.3fr 2fr'},steps:[{at:.7,hot:[0,2]}]},
+    {type:'trap',id:'l1',min:8.59,rule:'Если забыть <em>ELSE</em>,<br>неподходящие строки получат NULL',
+     bad:"CASE WHEN город = 'Москва'\n  THEN 'МСК' END",why:'→ у Бориса, Глеба и Даши NULL',good:"CASE WHEN город = 'Москва'\n  THEN 'МСК' ELSE 'регион' END"},
+    {type:'final',id:'f1',min:8,lines:['<em>OVER · AS</em>','<em>CASE · COALESCE</em>'],sub:'четыре инструмента Middle — уже твои'},
+    {type:'task',id:'q1',min:9.59,question:'Сколько раз будет «крупный»?',code:"SELECT id, CASE WHEN сумма > 300\n  THEN 'крупный' ELSE 'мелкий'\n  END AS тип FROM чеки;",
+     table:{name:'чеки',head:['id','сумма'],rows:CH.map(r=>[r[0],r[3]]),grid:'1fr 1.5fr'},
+     answers:['2','3','5'],next:{num:'031',html:'<em>ROW_NUMBER</em> —<br>места на пьедестале →'}},
+  ]});
+</script></body></html>

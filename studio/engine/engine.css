@@ -177,3 +177,67 @@ h1 em{font-style:normal;color:var(--acc)}
 #ctrl button{background:#1E2433;color:#E8ECF4;border:1px solid #2E3548;border-radius:8px;padding:8px 14px;font:600 14px 'JetBrains Mono';cursor:pointer}
 #start{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(10,12,18,.85);cursor:pointer}
 #start div{font:800 28px 'JetBrains Mono';color:#F5C451;border:2px solid #F5C451;padding:22px 36px;border-radius:14px}
+
+/* сцена cards (lesson.js) */
+.cds{margin-top:60px;display:flex;flex-direction:column;gap:18px;width:88%}
+.cd{display:grid;grid-template-columns:1.2fr 1.4fr;align-items:center;gap:18px;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:16px 26px;font:600 38px 'JetBrains Mono';color:var(--text);transition:all .7s var(--ease)}
+.cd .w{border:3px dashed var(--line);border-radius:12px;text-align:center;padding:6px 10px;color:var(--mute);min-height:52px;transition:all .7s var(--ease)}
+.cd.on .w{border:3px solid var(--acc);color:var(--acc);box-shadow:0 0 26px rgba(245,196,81,.35)}
+.cd.hot{border-color:var(--acc);box-shadow:0 0 30px rgba(245,196,81,.25)}
+.cd.off{border-color:var(--err);opacity:.35;transform:translateX(40px) scale(.96)}
+.cd.off .w{border-color:var(--err);color:var(--err)}
+.cds p{font:700 34px 'Manrope';color:var(--mute);text-align:center;margin:20px 0 0}
+
+/* задача дня: компактнее, чтобы «Завтра» не налезало на субтитры */
+#q1 .mini .row>div{padding:4px 24px;font-size:26px}
+#q1 .mini .tname{padding:8px 24px}
+#q1 .code{font-size:34px !important;padding:16px 30px !important;margin-top:14px !important}
+#q1 .next{margin-top:10px !important}
+#q1 .next .v{font-size:34px !important;line-height:1.15}
+/* персонажи и бытовые сцены (#028+) */
+.ppl{display:block;animation:bob 3s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-8px)}}
+.duo{display:flex;align-items:flex-end;justify-content:center;gap:40px;margin-top:36px}
+.bub{background:var(--card);border:1.5px solid var(--line);border-radius:20px;padding:16px 24px;font:700 34px 'Manrope';color:var(--text);margin-bottom:90px}
+.paper{margin-top:30px;width:86%;background:#F3EAD3;color:#2a2418;border-radius:16px;padding:24px 34px;box-shadow:0 30px 70px rgba(0,0,0,.45);transform:rotate(-1.2deg)}
+.paper.show{transform:rotate(-1.2deg)}
+.paper h3{margin:0 0 10px;font:800 32px 'JetBrains Mono';letter-spacing:.06em;text-transform:uppercase}
+.paper .ln{font:700 38px 'Manrope';padding:10px 0;border-bottom:1.5px dashed rgba(0,0,0,.18)}
+.paper .ln b{color:#a06d00}
+.paper .sign{margin-top:14px;text-align:right;font:italic 700 34px 'Manrope';color:#3050a0;opacity:0;transform:scale(1.4);transition:all .6s var(--ease)}
+.paper .sign.show{opacity:1;transform:none}
+.days{margin-top:30px;width:88%;display:flex;flex-direction:column;gap:16px}
+.day{display:grid;grid-template-columns:80px 100px 1fr;align-items:center;gap:20px;background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:16px 26px;font:700 38px 'Manrope';transition:border-color .6s,box-shadow .6s}
+.day .g{font:800 56px 'JetBrains Mono';text-align:center}
+.day .rw{opacity:0;transform:translateX(60px) scale(.6);transition:all .7s var(--ease)}
+.day.on{border-color:var(--acc);box-shadow:0 0 34px rgba(245,196,81,.2)}
+.day.on .rw{opacity:1;transform:none}
+.day .rw em{font-style:normal;color:var(--acc)}
+.calls{margin-top:24px;width:88%;display:flex;flex-direction:column;gap:18px}
+.call{display:grid;grid-template-columns:100px 1fr auto;align-items:center;gap:22px;background:var(--card);border:1.5px solid var(--line);border-radius:20px;padding:10px 26px;transition:border-color .6s,box-shadow .6s,opacity .6s}
+.call .ppl{animation:none;width:84px;height:122px}
+.call b{font:800 42px 'Manrope'}
+.call .cs{font:700 34px 'Manrope';color:var(--mute)}
+.call.ring{border-color:var(--sql);animation:shake .5s 2} .call.ring .cs{color:var(--sql)}
+.call.no{opacity:.5;border-color:var(--err)} .call.no .cs{color:var(--err)}
+.call.yes{border-color:var(--acc);box-shadow:0 0 40px rgba(245,196,81,.25)} .call.yes .cs{color:var(--acc)}
+/* офис: конфетти, бейдж, выход/вход персонажей (#026) */
+.conf{position:absolute;left:50%;top:45%;width:16px;height:26px;border-radius:3px;animation:conf 2.4s cubic-bezier(.16,1,.3,1) forwards}
+@keyframes conf{0%{transform:translate(0,0) rotate(0)}70%{opacity:1}100%{transform:translate(var(--x),calc(var(--y) + 500px)) rotate(var(--r));opacity:0}}
+.badge{margin-top:30px;display:flex;align-items:center;gap:26px;font:800 54px 'JetBrains Mono'}
+.badge .old{color:var(--mute);position:relative;opacity:1}
+.badge .old::after{content:'';position:absolute;left:-6px;right:-6px;top:52%;height:6px;background:var(--err);transform:scaleX(0);transform-origin:left;transition:transform .5s var(--ease)}
+.badge.x .old::after{transform:scaleX(1)}
+.badge .nw{color:var(--acc);opacity:0;transform:scale(2.2) rotate(-12deg);transition:all .7s cubic-bezier(.34,1.56,.64,1);text-shadow:0 0 30px rgba(245,196,81,.5)}
+.badge.x .nw{opacity:1;transform:none}
+.actor{transition:transform 1s cubic-bezier(.65,0,.35,1),opacity .6s;position:relative}
+.actor.gone{transform:translateX(900px);opacity:0}
+.actor.left{transform:translateX(-900px);opacity:0}
+.actor .lbl{display:block;text-align:center;font:700 28px 'Manrope';color:var(--mute);margin-top:6px}
+.duties{margin-top:30px;width:88%;display:flex;flex-direction:column;gap:16px}
+.duty{display:flex;align-items:center;gap:22px;background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:20px 28px;font:700 38px 'Manrope'}
+.duty i{font-style:normal;font-size:46px}
+.duty.hl{border-color:var(--acc);box-shadow:0 0 34px rgba(245,196,81,.25);color:var(--acc)}
+.bub{transition:opacity .5s,transform .5s var(--ease)} .bub.hide{opacity:0;transform:scale(.8)}
+.dust{position:absolute;font-size:80px;opacity:0;transition:opacity .4s}
+.dust.show{opacity:1}
