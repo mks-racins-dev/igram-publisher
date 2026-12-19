@@ -1,0 +1,369 @@
+// IgPublisher — publishes the SQL lesson Reels of anyone_cancode via the Instagram API (Instagram Login).
+//
+// Usage (from IGRAM\publisher):
+//   dotnet run -- list                 show episodes, captions found, and what is already posted
+//   dotnet run -- next                 publish the next unpublished episode (default command)
+//   dotnet run -- next --dry-run       show what would be published, publish nothing
+//   dotnet run -- episode 003          publish one specific episode
+//   dotnet run -- all --delay-min 60   publish all remaining, waiting N minutes between posts
+//   dotnet run -- quota                show the API publishing quota for the last 24 h
+//
+// .env in the IGRAM folder:
+//   IG_TOKEN=...            required (Instagram user access token)
+//   IG_USER_ID=...          optional, looked up via /me when missing
+//   COVER_BASE_URL=...      optional, public URL prefix of the covers, e.g.
+//                           https://raw.githubusercontent.com/<user>/<repo>/main/covers
+//                           -> cover_url = COVER_BASE_URL/001.png
+//                           when missing, Instagram picks the cover from the video
+//   THUMB_OFFSET_MS=...     optional, frame (ms) to use as cover when COVER_BASE_URL is not set
+
+using System.Net.Http.Headers;
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+
+namespace IgPublisher;
+
+internal static class Program
+{
+    private const string ApiVersion = "v23.0";
+    private const string GraphBase = "https://graph.instagram.com/" + ApiVersion;
+    private const string RuploadBase = "https://rupload.facebook.com/ig-api-upload/" + ApiVersion;
+    private const int MaxCaptionLength = 2200;
+
+    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromMinutes(15) };
+
+    private static async Task<int> Main(string[] args)
+    {
+        Console.OutputEncoding = Encoding.UTF8;
+
+        try
+        {
+            var root = FindRoot();
+            var env = LoadEnv(Path.Combine(root, ".env"));
+            var command = args.Length > 0 && !args[0].StartsWith("--") ? args[0].ToLowerInvariant() : "next";
+            var dryRun = args.Contains("--dry-run");
+
+            var episodes = LoadEpisodes(root);
+            var statePath = Path.Combine(root, "episodes", "posted.json");
+            var state = LoadState(statePath);
+
+            if (command == "list")
+            {
+                PrintList(episodes, state);
+                return 0;
+            }
+
+            var token = Require(env, "IG_TOKEN");
+            Http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            var userId = env.TryGetValue("IG_USER_ID", out var id) && id.Length > 0 ? id : await GetUserIdAsync();
+
+            if (command == "quota")
+            {
+                await PrintQuotaAsync(userId);
+                return 0;
+            }
+
+            List<Episode> toPublish;
+            switch (command)
+            {
+                case "next":
+                    var next = episodes.FirstOrDefault(e => !state.ContainsKey(e.Number));
+                    if (next is null)
+                    {
+                        Console.WriteLine("Все эпизоды уже опубликованы.");
+                        return 0;
+                    }
+                    toPublish = [next];
+                    break;
+
+                case "episode":
+                    var num = args.Length > 1 ? args[1].PadLeft(3, '0') : throw new ArgumentException("Укажи номер: episode 003");
+                    var ep = episodes.FirstOrDefault(e => e.Number == num)
+                             ?? throw new ArgumentException($"Эпизод {num} не найден.");
+                    if (state.ContainsKey(num) && !args.Contains("--force"))
+                        throw new InvalidOperationException($"Эпизод {num} уже опубликован. Добавь --force, чтобы выложить повторно.");
+                    toPublish = [ep];
+                    break;
+
+                case "all":
+                    toPublish = episodes.Where(e => !state.ContainsKey(e.Number)).ToList();
+                    break;
+
+                default:
+                    throw new ArgumentException($"Неизвестная команда: {command}");
+            }
+
+            var delayMin = GetIntOption(args, "--delay-min", 60);
+
+            for (var i = 0; i < toPublish.Count; i++)
+            {
+                var episode = toPublish[i];
+                var coverUrl = env.TryGetValue("COVER_BASE_URL", out var cb) && cb.Length > 0
+                    ? $"{cb.TrimEnd('/')}/{episode.Number}.png"
+                    : null;
+                env.TryGetValue("THUMB_OFFSET_MS", out var thumbOffset);
+
+                Console.WriteLine();
+                Console.WriteLine($"=== #{episode.Number} · {Path.GetFileName(episode.VideoPath)} ===");
+                Console.WriteLine($"Обложка: {coverUrl ?? (string.IsNullOrEmpty(thumbOffset) ? "кадр из видео (по умолчанию)" : $"кадр {thumbOffset} мс")}");
+                Console.WriteLine("Подпись:");
+                Console.WriteLine(episode.Caption);
+
+                if (dryRun)
+                {
+                    Console.WriteLine("[dry-run] Ничего не опубликовано.");
+                    continue;
+                }
+
+                var result = await PublishReelAsync(userId, episode, coverUrl, thumbOffset);
+                state[episode.Number] = result;
+                SaveState(statePath, state);
+                Console.WriteLine($"Опубликовано: {result.Permalink ?? result.MediaId}");
+
+                if (i < toPublish.Count - 1 && delayMin > 0)
+                {
+                    Console.WriteLine($"Жду {delayMin} мин до следующего ролика...");
+                    await Task.Delay(TimeSpan.FromMinutes(delayMin));
+                }
+            }
+
+            return 0;
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Ошибка: {ex.Message}");
+            return 1;
+        }
+    }
+
+    // ---------- Instagram API ----------
+
+    private static async Task<PostedEntry> PublishReelAsync(string userId, Episode episode, string? coverUrl, string? thumbOffset)
+    {
+        var fileSize = new FileInfo(episode.VideoPath).Length;
+
+        // 1. Create a resumable Reels container.
+        var form = new Dictionary<string, string>
+        {
+            ["media_type"] = "REELS",
+            ["upload_type"] = "resumable",
+            ["caption"] = episode.Caption,
+            ["share_to_feed"] = "true",
+        };
+        if (coverUrl is not null) form["cover_url"] = coverUrl;
+        else if (!string.IsNullOrEmpty(thumbOffset)) form["thumb_offset"] = thumbOffset;
+
+        using var container = await PostFormAsync($"{GraphBase}/{userId}/media", form);
+        var containerId = container.RootElement.GetProperty("id").GetString()!;
+        var uploadUri = container.RootElement.TryGetProperty("uri", out var u) && u.GetString() is { Length: > 0 } s
+            ? s
+            : $"{RuploadBase}/{containerId}";
+        Console.WriteLine($"Контейнер: {containerId}");
+
+        // 2. Upload the local video file.
+        Console.WriteLine($"Загружаю видео ({fileSize / 1024 / 1024} МБ)...");
+        await using (var fs = File.OpenRead(episode.VideoPath))
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Post, uploadUri);
+            req.Headers.TryAddWithoutValidation("Authorization", $"OAuth {GetToken()}");
+            req.Headers.TryAddWithoutValidation("offset", "0");
+            req.Headers.TryAddWithoutValidation("file_size", fileSize.ToString());
+            req.Content = new StreamContent(fs);
+            req.Content.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
+            using var resp = await Http.SendAsync(req);
+            await EnsureOkAsync(resp, "загрузка видео");
+        }
+
+        // 3. Wait until Instagram has processed the video.
+        Console.Write("Обработка");
+        var deadline = DateTime.UtcNow.AddMinutes(15);
+        while (true)
+        {
+            await Task.Delay(TimeSpan.FromSeconds(10));
+            using var status = await GetJsonAsync($"{GraphBase}/{containerId}?fields=status_code,status");
+            var code = status.RootElement.TryGetProperty("status_code", out var c) ? c.GetString() : null;
+            Console.Write(".");
+            if (code == "FINISHED") break;
+            if (code is "ERROR" or "EXPIRED")
+            {
+                var detail = status.RootElement.TryGetProperty("status", out var d) ? d.GetString() : "";
+                throw new InvalidOperationException($"Контейнер {containerId}: {code} {detail}");
+            }
+            if (DateTime.UtcNow > deadline)
+                throw new TimeoutException($"Контейнер {containerId} не обработан за 15 минут. Попробуй позже ещё раз.");
+        }
+        Console.WriteLine(" готово");
+
+        // 4. Publish.
+        using var published = await PostFormAsync($"{GraphBase}/{userId}/media_publish",
+            new Dictionary<string, string> { ["creation_id"] = containerId });
+        var mediaId = published.RootElement.GetProperty("id").GetString()!;
+
+        string? permalink = null;
+        try
+        {
+            using var media = await GetJsonAsync($"{GraphBase}/{mediaId}?fields=permalink");
+            permalink = media.RootElement.TryGetProperty("permalink", out var p) ? p.GetString() : null;
+        }
+        catch
+        {
+            // permalink is optional
+        }
+
+        return new PostedEntry(mediaId, permalink, DateTimeOffset.Now);
+    }
+
+    private static async Task<string> GetUserIdAsync()
+    {
+        using var me = await GetJsonAsync($"{GraphBase}/me?fields=user_id,username");
+        var id = me.RootElement.TryGetProperty("user_id", out var uid) ? uid.ToString() : me.RootElement.GetProperty("id").GetString()!;
+        var name = me.RootElement.TryGetProperty("username", out var un) ? un.GetString() : "?";
+        Console.WriteLine($"Аккаунт: {name} ({id})");
+        return id;
+    }
+
+    private static async Task PrintQuotaAsync(string userId)
+    {
+        using var q = await GetJsonAsync($"{GraphBase}/{userId}/content_publishing_limit?fields=quota_usage,config");
+        Console.WriteLine(q.RootElement.ToString());
+    }
+
+    private static string GetToken() =>
+        Http.DefaultRequestHeaders.Authorization?.Parameter ?? throw new InvalidOperationException("Нет токена.");
+
+    private static async Task<JsonDocument> PostFormAsync(string url, Dictionary<string, string> form)
+    {
+        using var resp = await Http.PostAsync(url, new FormUrlEncodedContent(form));
+        return await ReadJsonAsync(resp, url);
+    }
+
+    private static async Task<JsonDocument> GetJsonAsync(string url)
+    {
+        using var resp = await Http.GetAsync(url);
+        return await ReadJsonAsync(resp, url);
+    }
+
+    private static async Task<JsonDocument> ReadJsonAsync(HttpResponseMessage resp, string url)
+    {
+        await EnsureOkAsync(resp, new Uri(url).AbsolutePath);
+        return JsonDocument.Parse(await resp.Content.ReadAsStringAsync());
+    }
+
+    private static async Task EnsureOkAsync(HttpResponseMessage resp, string what)
+    {
+        if (resp.IsSuccessStatusCode) return;
+        var body = await resp.Content.ReadAsStringAsync();
+        throw new HttpRequestException($"{what}: HTTP {(int)resp.StatusCode} {body}");
+    }
+
+    // ---------- Local files ----------
+
+    private static string FindRoot()
+    {
+        foreach (var start in new[] { Directory.GetCurrentDirectory(), AppContext.BaseDirectory })
+        {
+            for (var dir = new DirectoryInfo(start); dir is not null; dir = dir.Parent)
+            {
+                if (Directory.Exists(Path.Combine(dir.FullName, "episodes", "out")) &&
+                    File.Exists(Path.Combine(dir.FullName, "branding", "captions.md")))
+                    return dir.FullName;
+            }
+        }
+        throw new DirectoryNotFoundException("Не нашёл папку IGRAM (episodes\\out и branding\\captions.md). Запусти из IGRAM или IGRAM\\publisher.");
+    }
+
+    private static List<Episode> LoadEpisodes(string root)
+    {
+        var text = File.ReadAllText(Path.Combine(root, "branding", "captions.md")).Replace("\r\n", "\n");
+
+        var firstSection = text.IndexOf("\n## ", StringComparison.Ordinal);
+        var header = firstSection >= 0 ? text[..firstSection] : "";
+        var hashtagsMatch = Regex.Match(header, "```\\n(.*?)\\n```", RegexOptions.Singleline);
+        var hashtags = hashtagsMatch.Success ? hashtagsMatch.Groups[1].Value.Trim() : "";
+
+        var captions = Regex.Matches(text, "^## #(\\d{3})[^\\n]*\\n```\\n(.*?)\\n```",
+                RegexOptions.Multiline | RegexOptions.Singleline)
+            .ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value.Trim());
+
+        var outDir = Path.Combine(root, "episodes", "out");
+        var episodes = new List<Episode>();
+        foreach (var video in Directory.GetFiles(outDir, "*.mp4").OrderBy(f => f, StringComparer.Ordinal))
+        {
+            var name = Path.GetFileName(video);
+            var m = Regex.Match(name, "^(\\d{3})_");
+            if (!m.Success) continue;
+            var num = m.Groups[1].Value;
+            if (!captions.TryGetValue(num, out var body))
+            {
+                Console.WriteLine($"Пропускаю {name}: нет подписи #{num} в captions.md");
+                continue;
+            }
+
+            var caption = string.IsNullOrEmpty(hashtags) ? body : $"{body}\n\n{hashtags}";
+            if (caption.Length > MaxCaptionLength)
+                throw new InvalidOperationException($"Подпись #{num} длиннее {MaxCaptionLength} символов.");
+
+            episodes.Add(new Episode(num, video, caption));
+        }
+        return episodes;
+    }
+
+    private static void PrintList(List<Episode> episodes, Dictionary<string, PostedEntry> state)
+    {
+        foreach (var e in episodes)
+        {
+            var mark = state.TryGetValue(e.Number, out var p) ? $"✔ {p.PostedAt:yyyy-MM-dd HH:mm} {p.Permalink}" : "—";
+            var title = e.Caption.Split('\n')[0];
+            Console.WriteLine($"#{e.Number}  {mark}  {title}");
+        }
+        Console.WriteLine($"Всего: {episodes.Count}, опубликовано: {episodes.Count(e => state.ContainsKey(e.Number))}");
+    }
+
+    private static Dictionary<string, string> LoadEnv(string path)
+    {
+        var env = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        if (File.Exists(path))
+        {
+            foreach (var raw in File.ReadAllLines(path))
+            {
+                var line = raw.Trim();
+                if (line.Length == 0 || line.StartsWith('#')) continue;
+                var eq = line.IndexOf('=');
+                if (eq <= 0) continue;
+                var key = line[..eq].Trim();
+                var value = line[(eq + 1)..].Trim().Trim('"', '\'');
+                env[key] = value;
+            }
+        }
+        foreach (var key in new[] { "IG_TOKEN", "IG_USER_ID", "COVER_BASE_URL", "THUMB_OFFSET_MS" })
+        {
+            var v = Environment.GetEnvironmentVariable(key);
+            if (!string.IsNullOrEmpty(v)) env[key] = v;
+        }
+        return env;
+    }
+
+    private static string Require(Dictionary<string, string> env, string key) =>
+        env.TryGetValue(key, out var v) && v.Length > 0 ? v : throw new InvalidOperationException($"В .env нет {key}.");
+
+    private static int GetIntOption(string[] args, string name, int fallback)
+    {
+        var i = Array.IndexOf(args, name);
+        return i >= 0 && i + 1 < args.Length && int.TryParse(args[i + 1], out var v) ? v : fallback;
+    }
+
+    private static readonly JsonSerializerOptions JsonOpts = new() { WriteIndented = true };
+
+    private static Dictionary<string, PostedEntry> LoadState(string path) =>
+        File.Exists(path)
+            ? JsonSerializer.Deserialize<Dictionary<string, PostedEntry>>(File.ReadAllText(path)) ?? new()
+            : new();
+
+    private static void SaveState(string path, Dictionary<string, PostedEntry> state) =>
+        File.WriteAllText(path, JsonSerializer.Serialize(state, JsonOpts));
+}
+
+internal sealed record Episode(string Number, string VideoPath, string Caption);
+
+internal sealed record PostedEntry(string MediaId, string? Permalink, DateTimeOffset PostedAt);
