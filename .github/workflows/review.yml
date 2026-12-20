@@ -69,19 +69,24 @@ jobs:
         with:
           dotnet-version: "8.0.x"
 
-      - name: Добавить в очередь
-        env:
-          EPISODES: ${{ inputs.episodes }}
-        run: dotnet run --project program -c Release -- approve "$EPISODES"
+      - name: Build
+        run: dotnet build program -c Release -nologo
 
-      - name: Commit
+      # Each attempt starts from the latest main and re-runs approve on it: approved.json is appended at the end,
+      # so a rebase of two concurrent approvals always conflicts; regenerating the file instead never does.
+      - name: Добавить в очередь и запушить
         env:
           EPISODES: ${{ inputs.episodes }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add queue/approved.json
-          git diff --cached --quiet && { echo "Уже одобрено"; exit 0; }
-          git commit -m "approve: #$EPISODES [skip ci]"
-          for i in 1 2 3 4 5; do git pull --rebase --quiet && git push && exit 0; sleep $((i * 3)); done
+          for i in 1 2 3 4 5; do
+            git fetch --quiet origin main && git reset --hard --quiet origin/main
+            dotnet run --project program -c Release --no-build -- approve "$EPISODES"
+            git add queue/approved.json
+            git diff --cached --quiet && { echo "Уже одобрено"; exit 0; }
+            git commit --quiet -m "approve: #$EPISODES [skip ci]"
+            git push origin HEAD:main && exit 0
+            sleep $((i * 3))
+          done
           echo "::error::Не удалось запушить"; exit 1
