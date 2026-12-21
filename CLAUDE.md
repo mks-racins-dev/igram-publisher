@@ -13,7 +13,7 @@ SQL-уроки по 60 секунд (дальше Python) для Instagram Reels
 - `queue/approved.json` — одобренные уроки; `queue/<площадка>.json` — что площадка уже опубликовала.
 - `docs/` — GitHub Pages: главная, политика конфиденциальности, условия (нужны Google OAuth).
 - `.github/workflows/` — `ci.yml` (build + validate), `review.yml` (просмотр + кнопка Approve, environment `approval`),
-  `publish.yml` (ежедневно 16:05 UTC + ручной запуск; отдельный блок на каждую площадку).
+  `publish.yml` (ежедневно 13:17 UTC + ручной запуск; отдельный блок на каждую площадку).
 - `.claude/skills/new-episode/` — как делать новый урок; правила серии в `series-rules.md`.
 
 ## Команды
