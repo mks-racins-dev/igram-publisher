@@ -4,7 +4,7 @@ using Publisher.Platforms;
 namespace Publisher.Commands;
 
 /// <summary>
-/// Checks for CI and before upload: queue files are consistent, every approved unpublished episode has a caption
+/// Checks for CI and before upload: queue files are consistent, every released, unpublished episode has a caption
 /// that fits each platform, and (locally) master videos have captions, covers and 48 kHz audio.
 /// </summary>
 internal static class ValidateCommand
@@ -25,19 +25,17 @@ internal static class ValidateCommand
             if (canProbe && await Media.ProbeAudioAsync(s, master) is null) warnings.Add($"videos/{Path.GetFileName(master)}: нет звуковой дорожки");
         }
 
-        var approved = Queue.Approved(s).Select(a => a.Number).ToHashSet();
+        var queued = new HashSet<string>();
         foreach (var platform in Queue.Platforms)
         {
             var publisher = Publishers.Create(s, platform);
-            var state = Queue.Load(s, platform);
-            foreach (var n in state.Published.Keys.Where(n => !approved.Contains(n) && string.CompareOrdinal(n, "026") >= 0))
-                warnings.Add($"{platform}: #{n} опубликован, но не одобрен");
-            var (ready, _) = Queue.Next(s, platform, 999);
+            var (ready, _) = await Queue.NextAsync(s, platform, 999);
+            queued.UnionWith(ready);
             foreach (var n in ready)
             {
                 var caption = Captions.TryLoad(s, n);
                 if (caption is null) { errors.Add($"{platform} #{n}: нет branding/captions/{n}.md"); continue; }
-                var probe = new QueueItem(n, Releases.VideoUrl(s, n), Releases.CoverUrl(s, n), "", "cover");
+                var probe = new QueueItem(n, Releases.VideoUrl(s, n, platform), Releases.CoverUrl(s, n), "", "cover");
                 errors.AddRange(publisher.Validate(probe, caption).Select(p => $"{platform} #{n}: {p}"));
             }
         }
@@ -45,7 +43,7 @@ internal static class ValidateCommand
         foreach (var w in warnings) Console.WriteLine($"⚠ {w}");
         foreach (var e in errors) Console.WriteLine($"✖ {e}");
         Console.WriteLine(errors.Count == 0
-            ? $"✔ Всё в порядке. Одобрено эпизодов: {approved.Count}, предупреждений: {warnings.Count}."
+            ? $"✔ Всё в порядке. Эпизодов в очереди: {queued.Count}, предупреждений: {warnings.Count}."
             : $"Найдено ошибок: {errors.Count}.");
 
         if (s.IsCi)

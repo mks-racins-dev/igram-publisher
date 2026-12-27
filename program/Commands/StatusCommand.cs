@@ -4,20 +4,19 @@ namespace Publisher.Commands;
 
 internal static class StatusCommand
 {
-    public static int Run(Settings s)
+    public static async Task<int> RunAsync(Settings s)
     {
-        var approved = Queue.Approved(s);
-        Console.WriteLine($"videos/ (локально): {Masters.All(s).Count} · одобрено: {approved.Count}" +
-                          (approved.Count > 0 ? $" (последний #{approved[^1].Number})" : ""));
+        Console.WriteLine($"videos/ (локально): {Masters.All(s).Count}");
         Console.WriteLine();
         foreach (var platform in Queue.Platforms)
         {
             var state = Queue.Load(s, platform);
-            var (ready, waiting) = Queue.Next(s, platform, 999);
+            var (ready, waiting) = await Queue.NextAsync(s, platform, 999);
             var next = ready.Count > 0 ? $"следующий #{ready[0]}, готово к выходу {ready.Count}"
-                : waiting is not null ? $"ждёт одобрения #{waiting}" : "очередь пуста";
+                : waiting is not null ? $"ждёт видео #{waiting}" : "очередь пуста";
             Console.WriteLine($"{platform,-10} опубликовано {state.Published.Count,3} · {next}");
-            if (state.Published.Count > 0 && state.Published.Last().Value is { } last)
+            Console.WriteLine($"{"",-10} следующий short из фильма: {await Queue.NextShortAsync(s, platform) ?? "нет"}");
+            if (state.Published.Values.MaxBy(r => r.PublishedAt) is { } last)
                 Console.WriteLine($"{"",-10} последний #{last.Episode} {last.PublishedAt:yyyy-MM-dd HH:mm} {last.Url}");
         }
         return 0;

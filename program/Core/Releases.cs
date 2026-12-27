@@ -3,7 +3,8 @@ namespace Publisher.Core;
 /// <summary>
 /// Video storage: one GitHub Release per episode, tag ep-NNN, files NNN.mp4, NNN.jpg, NNN.md (caption).
 /// Release files are not part of git history, are public and have a stable link that Instagram and Threads
-/// download from. Uploading needs the GitHub CLI (gh) logged in; reading needs nothing.
+/// download from. Film shorts are episodes s1, s2, …: release ep-sN with a video and a caption per platform
+/// (sN-instagram.mp4, sN-instagram.md, sN-youtube.mp4, sN-youtube.md) and a common cover sN.jpg. Uploading needs the GitHub CLI (gh) logged in; reading needs nothing.
 /// </summary>
 internal static class Releases
 {
@@ -12,17 +13,26 @@ internal static class Releases
     public static string Url(Settings s, string number, string file) =>
         $"https://github.com/{s.Repository}/releases/download/{Tag(number)}/{file}";
 
-    public static string VideoUrl(Settings s, string n) => Url(s, n, $"{n}.mp4");
+    public static bool IsShort(string number) => number.StartsWith('s');
+
+    private static string Name(string n, string platform) => IsShort(n) ? $"{n}-{platform}" : n;
+
+    public static string VideoUrl(Settings s, string n, string platform) => Url(s, n, $"{Name(n, platform)}.mp4");
     public static string CoverUrl(Settings s, string n) => Url(s, n, $"{n}.jpg");
-    public static string CaptionUrl(Settings s, string n) => Url(s, n, $"{n}.md");
+    public static string CaptionUrl(Settings s, string n, string platform) => Url(s, n, $"{Name(n, platform)}.md");
     public static string PageUrl(Settings s, string n) => $"https://github.com/{s.Repository}/releases/tag/{Tag(n)}";
 
-    public static async Task<bool> ExistsAsync(Settings s, string number)
+    private static readonly Dictionary<string, bool> VideoCache = [];
+
+    /// <summary>True if the release has a video, false if there is none (404). Other failures throw: they are not "no video".</summary>
+    public static async Task<bool> HasVideoAsync(Settings s, string number, string platform)
     {
-        using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
-        using var req = new HttpRequestMessage(HttpMethod.Head, VideoUrl(s, number));
-        using var resp = await client.SendAsync(req);
-        return resp.IsSuccessStatusCode;
+        var url = VideoUrl(s, number, platform);
+        if (VideoCache.TryGetValue(url, out var known)) return known;
+        using var req = new HttpRequestMessage(HttpMethod.Head, url);
+        using var resp = await Api.Http.SendAsync(req);
+        if (resp.StatusCode != System.Net.HttpStatusCode.NotFound) await Api.EnsureOkAsync(resp, $"{Tag(number)}: проверка видео");
+        return VideoCache[url] = resp.IsSuccessStatusCode;
     }
 
     public static async Task DownloadAsync(string url, string path)

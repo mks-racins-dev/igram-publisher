@@ -1,4 +1,4 @@
-# CI: build the publisher and check the queue (approved lessons have captions that fit every platform).
+# CI: build the publisher and check the queue (lessons waiting in releases have captions that fit every platform).
 name: CI
 
 on:

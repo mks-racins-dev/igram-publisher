@@ -6,7 +6,7 @@ namespace Publisher.Platforms.Threads;
 
 /// <summary>
 /// Threads video posts via the Threads API (graph.threads.net). Like Instagram, Threads downloads the video
-/// from a public URL (threads/to_publish/NNN.mp4). Text limit is 500 characters and only one topic tag is
+/// from a public URL (GitHub Release ep-NNN). Text limit is 500 characters and only one topic tag is
 /// allowed, so the post uses the caption body without the hashtag block, plus "#sql".
 /// Secrets: THREADS_TOKEN, THREADS_USER_ID (optional).
 /// </summary>

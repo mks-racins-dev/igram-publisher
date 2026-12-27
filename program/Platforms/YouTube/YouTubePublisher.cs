@@ -88,7 +88,7 @@ internal sealed class YouTubePublisher(Settings settings) : IPublisher
             ["snippet"] = new JsonObject
             {
                 ["title"] = title + shorts,
-                ["description"] = Clean(caption.Full),
+                ["description"] = Clean(caption.Description),
                 ["tags"] = tags,
                 ["categoryId"] = "27", // Education
                 ["defaultLanguage"] = "ru",

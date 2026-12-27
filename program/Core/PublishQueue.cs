@@ -8,17 +8,16 @@ internal sealed record QueueItem(string Number, string VideoUrl, string CoverUrl
 
 internal sealed record Receipt(string Episode, string Platform, string Id, string? Url, DateTimeOffset PublishedAt);
 
-internal sealed record Approval(string Number, DateTimeOffset ApprovedAt, string? By);
-
 /// <summary>
-/// The whole queue lives in two kinds of small files; videos are not in git:
-///   queue/approved.json   — episodes you approved (written only by the review workflow / approve command);
-///   queue/&lt;platform&gt;.json — what that platform has published (written only by that platform's job).
+/// The queue is the GitHub Releases themselves: if release ep-NNN has a video, the episode is waiting to be published.
+/// queue/&lt;platform&gt;.json records what that platform has already published (written only by that platform's job).
 /// Each platform publishes strictly in order: the next episode is the lowest number it has not published yet,
-/// starting at startFrom. If that episode is not approved yet, the platform waits.
+/// starting at startFrom. If that episode has no video yet, the platform waits.
 /// </summary>
 internal static class Queue
 {
+    private const int MaxShort = 20;
+
     public static readonly string[] Platforms = ["instagram", "youtube", "threads"];
 
     internal static readonly JsonSerializerOptions Json = new()
@@ -31,30 +30,6 @@ internal static class Queue
 
     public static string Dir(Settings s) => s.PathOf("queue");
 
-    // ── approved ──
-    private sealed record ApprovedFile(List<Approval> Episodes);
-
-    public static IReadOnlyList<Approval> Approved(Settings s)
-    {
-        var file = Path.Combine(Dir(s), "approved.json");
-        if (!File.Exists(file)) return [];
-        return (JsonSerializer.Deserialize<ApprovedFile>(File.ReadAllText(file), Json)?.Episodes ?? [])
-            .OrderBy(a => a.Number, StringComparer.Ordinal).ToList();
-    }
-
-    public static bool IsApproved(Settings s, string number) => Approved(s).Any(a => a.Number == number);
-
-    public static void Approve(Settings s, IEnumerable<string> numbers, string? by)
-    {
-        var list = Approved(s).ToList();
-        foreach (var n in numbers)
-            if (list.All(a => a.Number != n)) list.Add(new Approval(n, DateTimeOffset.UtcNow, by));
-        Directory.CreateDirectory(Dir(s));
-        File.WriteAllText(Path.Combine(Dir(s), "approved.json"),
-            JsonSerializer.Serialize(new ApprovedFile(list.OrderBy(a => a.Number, StringComparer.Ordinal).ToList()), Json) + "\n");
-    }
-
-    // ── per platform ──
     internal sealed class PlatformFile
     {
         public string StartFrom { get; set; } = "001";
@@ -82,19 +57,35 @@ internal static class Queue
         Save(s, platform, state);
     }
 
-    /// <summary>Next episodes for a platform, in order. Stops at the first one that is not approved.</summary>
-    public static (IReadOnlyList<string> Ready, string? WaitingFor) Next(Settings s, string platform, int count)
+    /// <summary>Next episodes for a platform, in order. Stops at the first one that has no video in its release.</summary>
+    public static async Task<(IReadOnlyList<string> Ready, string? WaitingFor)> NextAsync(Settings s, string platform, int count)
     {
         var state = Load(s, platform);
-        var approved = Approved(s).Select(a => a.Number).ToHashSet();
         var ready = new List<string>();
         for (var n = int.Parse(state.StartFrom); n <= 999 && ready.Count < count; n++)
         {
             var number = n.ToString("000");
             if (state.Published.ContainsKey(number)) continue;
-            if (!approved.Contains(number)) return (ready, number);
+            if (!await Releases.HasVideoAsync(s, number, platform)) return (ready, number);
             ready.Add(number);
         }
         return (ready, null);
+    }
+
+    /// <summary>Next film short (s1, s2, …) this platform has not published yet, or null. Shorts without a video are skipped.</summary>
+    public static async Task<string?> NextShortAsync(Settings s, string platform)
+    {
+        var state = Load(s, platform);
+        for (var n = 1; n <= MaxShort; n++)
+            if (!state.Published.ContainsKey($"s{n}") && await Releases.HasVideoAsync(s, $"s{n}", platform)) return $"s{n}";
+        return null;
+    }
+
+    /// <summary>True if the platform already published something in today's 12:00 (Riga) slot.</summary>
+    public static bool DoneToday(Settings s, string platform, DateTimeOffset now)
+    {
+        var riga = TimeZoneInfo.FindSystemTimeZoneById(OperatingSystem.IsWindows() ? "FLE Standard Time" : "Europe/Riga");
+        var slot = TimeZoneInfo.ConvertTime(now, riga).Date.AddHours(11).AddMinutes(55);
+        return Load(s, platform).Published.Values.Any(r => TimeZoneInfo.ConvertTime(r.PublishedAt, riga).DateTime >= slot);
     }
 }

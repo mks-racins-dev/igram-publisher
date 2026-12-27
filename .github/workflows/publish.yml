@@ -1,11 +1,16 @@
-# CD: every day each platform publishes ITS OWN next approved lesson, strictly in order.
+# CD: every day at 12:00 Riga time each platform publishes ITS OWN next lesson that has a video in its release, strictly in order,
+# plus one film short (releases ep-sN).
 # One block per platform in the run (instagram / youtube / threads; tiktok later): one failing does not stop the others.
 # Videos come from the GitHub Release ep-NNN; the result is written to queue/<platform>.json.
 name: Publish
 
 on:
   schedule:
-    - cron: "17 13 * * *"  # 15:17 по Риге зимой (UTC+2), 16:17 летом; GitHub часто запускает на 1–4 ч позже
+    # Выход в 12:00 по Риге. GitHub запускает cron на 5–7 ч позже, поэтому стартуем рано и ждём полудня (job plan).
+    # Остальные запуски — запасные: если сегодня уже вышло, --daily ничего не публикует.
+    - cron: "17 2 * * *"
+    - cron: "17 5 * * *"
+    - cron: "17 8 * * *"
   workflow_dispatch:
     inputs:
       platform:
@@ -25,15 +30,13 @@ on:
 permissions:
   contents: write
 
-concurrency:
-  group: publish
-  cancel-in-progress: false
-
 jobs:
   plan:
     runs-on: ubuntu-latest
+    timeout-minutes: 350
     outputs:
       platforms: ${{ steps.p.outputs.platforms }}
+      skip: ${{ steps.wait.outputs.skip }}
     steps:
       - id: p
         env:
@@ -41,10 +44,23 @@ jobs:
         run: |
           if [ "$PUB_TARGET" = "all" ]; then echo 'platforms=["instagram","youtube","threads"]' >> "$GITHUB_OUTPUT"
           else echo "platforms=[\"$PUB_TARGET\"]" >> "$GITHUB_OUTPUT"; fi
+      - id: wait
+        name: Дождаться 12:00 по Риге
+        if: github.event_name == 'schedule'
+        run: |
+          left=$(( $(TZ=Europe/Riga date -d '12:00' +%s) - $(date +%s) ))
+          echo "До 12:00 по Риге: $left с"
+          if [ "$left" -gt 19800 ]; then echo "Слишком рано, сработает следующий запуск"; echo "skip=true" >> "$GITHUB_OUTPUT"
+          elif [ "$left" -lt -28800 ]; then echo "Уже после 20:00, выйдет завтра в 12:00"; echo "skip=true" >> "$GITHUB_OUTPUT"
+          elif [ "$left" -gt 0 ]; then sleep "$left"; fi
 
   publish:
     name: ${{ matrix.platform }}
     needs: plan
+    if: needs.plan.outputs.skip != 'true'
+    concurrency:
+      group: publish-${{ matrix.platform }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -53,6 +69,8 @@ jobs:
         platform: ${{ fromJSON(needs.plan.outputs.platforms) }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main  # свежая очередь, а не коммит на момент запуска
 
       - uses: actions/setup-dotnet@v4
         with:
@@ -75,9 +93,11 @@ jobs:
           PUB_TARGET: ${{ matrix.platform }}
           PUB_COUNT: ${{ inputs.count || '1' }}
           PUB_DRY_RUN: ${{ inputs.dry_run }}
+          PUB_DAILY: ${{ github.event_name == 'schedule' }}
         run: |
           args=(publish "$PUB_TARGET" --count "$PUB_COUNT")
           if [ "$PUB_DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          if [ "$PUB_DAILY" = "true" ]; then args+=(--daily); fi
           dotnet run --project program -c Release --no-build -- "${args[@]}"
 
       - name: Record result
