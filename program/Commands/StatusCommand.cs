@@ -13,7 +13,7 @@ internal static class StatusCommand
             var state = Queue.Load(s, platform);
             var (ready, waiting) = await Queue.NextAsync(s, platform, 999);
             var next = ready.Count > 0 ? $"следующий #{ready[0]}, готово к выходу {ready.Count}"
-                : waiting is not null ? $"ждёт видео #{waiting}" : "очередь пуста";
+                : state.LessonsPaused == true ? "уроки на паузе" : waiting is not null ? $"ждёт видео #{waiting}" : "очередь пуста";
             Console.WriteLine($"{platform,-10} опубликовано {state.Published.Count,3} · {next}");
             Console.WriteLine($"{"",-10} следующий short из фильма: {await Queue.NextShortAsync(s, platform) ?? "нет"}");
             if (state.Published.Values.MaxBy(r => r.PublishedAt) is { } last)

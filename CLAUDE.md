@@ -14,6 +14,7 @@ SQL-уроки по 60 секунд (дальше Python) для Instagram Reels
 - GitHub Releases `ep-sN` — shorts из фильма, по одному в день вместе с уроком: `sN-instagram.mp4/.md`, `sN-youtube.mp4/.md`, `sN.jpg`.
   Заливаются через `gh release create ep-sN …`. Подпись: первая строка — название, последняя — хэштеги.
 - `film/` — мультфильм «Клубок» (только локально): целиковый фильм, `shorts/{youtube,instagram}` и `published/` внутри них, сценарий.
+- `"lessonsPaused": true` в `queue/<площадка>.json` ставит уроки на паузу (shorts из фильма выходят дальше).
 - `queue/<площадка>.json` — что площадка уже опубликовала.
 - `docs/` — GitHub Pages: главная, политика конфиденциальности, условия (нужны Google OAuth).
 - `.github/workflows/` — `ci.yml` (build + validate),

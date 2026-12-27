@@ -33,6 +33,10 @@ internal static class Queue
     internal sealed class PlatformFile
     {
         public string StartFrom { get; set; } = "001";
+
+        /// <summary>true: lessons are on hold on this platform; film shorts still go out.</summary>
+        public bool? LessonsPaused { get; set; }
+
         public SortedDictionary<string, Receipt> Published { get; set; } = new(StringComparer.Ordinal);
     }
 
@@ -62,6 +66,7 @@ internal static class Queue
     {
         var state = Load(s, platform);
         var ready = new List<string>();
+        if (state.LessonsPaused == true) return (ready, null);
         for (var n = int.Parse(state.StartFrom); n <= 999 && ready.Count < count; n++)
         {
             var number = n.ToString("000");
