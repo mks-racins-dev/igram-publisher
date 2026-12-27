@@ -46,9 +46,15 @@ dotnet run --project program -- status
 dotnet run --project program -- upload 026-030 [--force]
 dotnet run --project program -- publish all --dry-run
 dotnet run --project program -- publish youtube [--count 3]
+dotnet run --project program -- now 4 [--dry-run]   # сразу на YouTube: film/shorts/youtube/4_*.mp4
+dotnet run --project program -- now --watch         # сразу на YouTube всё новое, что появится в этой папке
 dotnet run --project program -- validate
 dotnet run --project program -- auth youtube
 ```
+
+`now` берёт текст из `branding/captions/NNN.md` (уроки `NNN_*.mp4`) или из раздела `===== файл.mp4 =====` в
+`film/shorts/youtube/тексты.txt`; без текста видео не выходит. Вышедшее записывается в `queue/youtube.json` и пушится,
+поэтому в 12:00 ролик не повторится. `now all` выложит всё неопубликованное, у чего есть текст.
 
 `upload` перекодирует звук в 48 кГц стерео, если нужно (Instagram не принимает больше 48 кГц), и
 конвертирует обложку в JPEG. Нужны `ffmpeg` в PATH (или `FFMPEG=` в `.env`) и GitHub CLI `gh` со входом.

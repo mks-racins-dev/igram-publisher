@@ -2,6 +2,7 @@
 //
 //   dotnet run --project program -- upload 026 [--force]      видео → GitHub Release ep-026 (это и есть очередь)
 //   dotnet run --project program -- publish <all|instagram|youtube|threads> [--count 1] [--dry-run] [--daily]
+//   dotnet run --project program -- now <номер|all> | --watch [--dry-run]   сразу на YouTube из film/shorts/youtube
 //   dotnet run --project program -- status | validate
 //   dotnet run --project program -- auth youtube
 //
@@ -28,6 +29,7 @@ internal static class Program
                 "upload" => await UploadCommand.RunAsync(settings, cli),
                 "publish" => await PublishCommand.RunAsync(settings, cli),
                 "validate" => await ValidateCommand.RunAsync(settings),
+                "now" => await NowCommand.RunAsync(settings, cli),
                 "auth" => await AuthCommand.RunAsync(settings, cli),
                 "help" or "--help" or "-h" => Help(),
                 _ => Help(unknown: cli.Command),
@@ -49,6 +51,8 @@ internal static class Program
               upload <номера> [--force]            видео, обложку, подпись → релиз ep-NNN, то есть в очередь
               publish <all|instagram|youtube|threads> [--count N] [--dry-run]
                                                    каждая площадка публикует свой следующий урок + один short из фильма
+              now <номер|all> | --watch [--dry-run]
+                                                   сразу на YouTube: видео из film/shorts/youtube, если есть текст
               validate                             проверить очереди, подписи, обложки, звук
               auth youtube                         войти в Google (один раз), сохранить youtube_token.json
             """);
