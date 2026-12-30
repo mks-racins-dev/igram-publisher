@@ -246,6 +246,13 @@
       "url": "https://youtube.com/shorts/0TUUohyqj-I",
       "publishedAt": "2026-12-29T10:00:43.0260524+00:00"
     },
+    "036": {
+      "episode": "036",
+      "platform": "youtube",
+      "id": "JB_-KVeLMng",
+      "url": "https://youtube.com/shorts/JB_-KVeLMng",
+      "publishedAt": "2026-12-30T10:00:38.7280774+00:00"
+    },
     "s1": {
       "episode": "s1",
       "platform": "youtube",
@@ -287,6 +294,13 @@
       "id": "j2FOtkowdxA",
       "url": "https://youtube.com/shorts/j2FOtkowdxA",
       "publishedAt": "2026-12-29T10:00:49.0077169+00:00"
+    },
+    "s7": {
+      "episode": "s7",
+      "platform": "youtube",
+      "id": "_ueTv6DC1MU",
+      "url": "https://youtube.com/shorts/_ueTv6DC1MU",
+      "publishedAt": "2026-12-30T10:00:45.8567978+00:00"
     }
   }
 }
